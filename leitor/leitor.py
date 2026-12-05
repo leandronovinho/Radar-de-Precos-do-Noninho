@@ -133,6 +133,24 @@ def enviar(texto):
     return False
 
 
+def sinal_de_vida():
+    """Avisa o radar do GitHub que o PC está ligado (grava a hora numa descrição escondida do robô)."""
+    try:
+        requests.post(f"https://api.telegram.org/bot{CFG['BOT_TOKEN']}/setMyShortDescription", timeout=15,
+                      json={"short_description": f"pc {int(time.time())}", "language_code": "ia"})
+    except requests.RequestException:
+        pass
+
+
+async def batimento(cliente):
+    """A cada minuto, enquanto estiver conectado, diz ao GitHub que o PC está ligado.
+    Quando o PC desliga, o sinal para e o GitHub volta a mandar os cupons sozinho."""
+    while True:
+        if cliente.is_connected():
+            await asyncio.to_thread(sinal_de_vida)
+        await asyncio.sleep(60)
+
+
 def cupons_do_post(texto, canal, link_post):
     """Devolve a lista de cupons do post que devem ser avisados: [(chave, mensagem)]."""
     texto = c.RE_INVISIVEL.sub("", texto or "")
@@ -215,6 +233,7 @@ async def principal(somente_login=False):
         if novos or esgotados:
             vistos = salvar_vistos(vistos)
 
+    asyncio.get_running_loop().create_task(batimento(cliente))
     enviar("✅ Leitor de cupons ligado. A partir de agora os cupons de loja chegam aqui na hora.")
     print("ouvindo os canais...", flush=True)
     await cliente.run_until_disconnected()
