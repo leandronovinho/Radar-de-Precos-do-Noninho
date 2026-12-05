@@ -1075,6 +1075,17 @@ def texto_cupons(cupons, pessoa, cid, dono, agora, horas=24):
             + "\n\n".join(linha_cupom(c) for c in lista[:15]) + f"\n\n{situacao}")
 
 
+def ultimo_sinal_do_pc(token):
+    """Hora (segundos) do último "estou ligado" do leitor do PC. O leitor grava isso a cada minuto
+    numa descrição escondida do robô (idioma "ia", que ninguém usa). 0 = nunca mandou."""
+    try:
+        texto = telegram(token, "getMyShortDescription", language_code="ia")["result"].get("short_description", "")
+        m = re.fullmatch(r"pc (\d+)", texto.strip())
+        return int(m.group(1)) if m else 0
+    except Exception:
+        return 0
+
+
 def avisar_cupons(cupons, estado, pessoas, token, dono, agora):
     """Manda os cupons de loja que acabaram de aparecer, uma mensagem por pessoa a cada coleta."""
     reg = estado.setdefault("_cupons", {})
@@ -1096,13 +1107,15 @@ def avisar_cupons(cupons, estado, pessoas, token, dono, agora):
     destinos = {str(cid): p for cid, p in pessoas.items()}
     if dono and str(dono) not in destinos:
         destinos[str(dono)] = {}
-    if dono and (RAIZ / "leitor" / "ligado.txt").exists():
-        destinos.pop(str(dono), None)  # o dono já recebe na hora pelo leitor em tempo real
+    sinal_pc = ultimo_sinal_do_pc(token) if dono else 0
     for cid, pessoa in destinos.items():
         lojas = cupons_de(pessoa, cid, dono)
         if not lojas:
             continue
         meus = [c for c in novos if "todas" in lojas or c["loja"] in lojas]
+        if cid == str(dono) and sinal_pc:
+            # o PC estava ligado quando o cupom apareceu: o leitor já mandou na hora, não repete
+            meus = [c for c in meus if datetime.fromisoformat(c["primeiro"]).timestamp() > sinal_pc + 90]
         if not meus:
             continue
         titulo = "🎟 <b>Cupom novo</b>" if len(meus) == 1 else f"🎟 <b>{len(meus)} cupons novos</b>"
