@@ -8,6 +8,9 @@ e mostra o histórico de preços em um site com busca e gráfico. Tudo gratuito,
 - `canais.txt`: a lista de canais que o coletor lê. Edite este arquivo.
 - `coletor.py`: lê os canais, guarda cada post em `dados/posts/` (um arquivo por mês) e monta `dados/indice.json`,
   que é o que o site mostra. Como os textos ficam guardados, uma melhoria no coletor reprocessa todo o histórico.
+- Cupons: o coletor também separa os códigos de cupom dos posts e grava `dados/cupons.json` (últimos 7 dias,
+  um por loja e código, com a primeira vez que apareceu). O site mostra na aba **Cupons** e o robô avisa os cupons
+  novos de loja: o dono recebe todos; qualquer pessoa liga mandando `cupons todas` ou `cupons shopee kabum`.
 - `index.html`: o site (categorias, busca, gráfico por dia, preço-alvo, comparação). Sem dados, mostra um exemplo.
 - `.github/workflows/coletar.yml`: faz o GitHub rodar o coletor a cada 15 minutos.
 

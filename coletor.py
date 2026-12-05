@@ -438,6 +438,161 @@ def guardar_novos(todos, novos, resolver=resolver_link):
     return entraram
 
 
+# ---------------------------------------------------------------- cupons
+ARQ_CUPONS = PASTA_DADOS / "cupons.json"
+DIAS_CUPONS = 7
+RE_INVISIVEL = re.compile(r"[\u00ad\u200b-\u200f\u2060-\u2064\ufeff]")
+RE_CTX_CUPOM = re.compile(r"(?i)cupo|c[oó]digo|voucher|\bcode\b")
+RE_CODIGO = re.compile(r"(?<![\w$/.#@-])([A-Z0-9][A-Z0-9_]{3,24})(?![\w/.@-])")
+RE_DESCONTO = re.compile(r"(?i)(\d{1,2}\s*%\s*(?:off|de\s+desconto)?|R\$\s*\d[\d.,]*\s*(?:off|de\s+desconto))")
+RE_MINIMO = re.compile(r"(?i)(?:acima\s+de|m[ií]nim[oa]\s*(?:de)?|compras?\s+(?:a\s+partir\s+de|acima\s+de))\s*R\$\s*(\d[\d.,]*)")
+RE_LIMITE = re.compile(r"(?i)limite\s*(?:de)?\s*R\$\s*(\d[\d.,]*)")
+RE_ESGOTADO = re.compile(r"(?i)\b(esgotad\w*|expirad\w*|expirou|encerrad\w*|acabou|n[aã]o\s+funciona\w*|invalid\w*|inv[aá]lido)\b")
+NAO_E_CODIGO = set("""CUPOM CUPONS CUPOMS CODIGO VOUCHER OFF PIX APP LINK AQUI RESGATE RESGATAR ATIVE ATIVAR TESTE ANUNCIO
+    MERCADO LIVRE AMAZON SHOPEE KABUM MAGALU ALIEXPRESS TERABYTE PICHAU CASAS BAHIA AMERICANAS PRIME FULL FRETE GRATIS GRÁTIS
+    BLACK FRIDAY CYBER MONDAY NATAL PROMO PROMOCAO OFERTA OFERTAS DESCONTO DESCONTOS LIMITE ACIMA COMPRAS VALIDO NOVO NOVOS
+    URGENTE CORRE ESGOTADO ESGOTOU VOLTOU MOEDAS MOEDA SELECIONADOS ITENS PRODUTOS LOJA LOJAS SITE TODO TODOS PARCELADO VISTA
+    CARTAO CARTÃO BOLETO GRUPO CANAL WHATSAPP TELEGRAM ALERTA ALERTAS BOT USE USAR COM SEM PARA NAS NOS DAS DOS APENAS SOMENTE
+    HOJE AGORA ATENCAO ATENÇÃO LIVE CUPONZAO CUPONZÃO MAIS MENOS VALE PENA TOP MELHOR PRECO PREÇO GAMER COMPRE""".split())
+
+
+def loja_do_cupom(p):
+    """Loja do post: pelo link resolvido, pelo domínio dos links do texto, pelo título ou pelo texto."""
+    if p.get("loja"):
+        return p["loja"]
+    dominios = {"meli.la": "Mercado Livre", "mercadolivre": "Mercado Livre", "mercadolibre": "Mercado Livre",
+                "amzn.to": "Amazon", "link.amazon": "Amazon", "amazon": "Amazon", "aliexpress": "AliExpress",
+                "shopee": "Shopee", "kabum": "KaBuM!", "terabyte": "Terabyte", "magazineluiza": "Magalu", "magalu": "Magalu",
+                "casasbahia": "Casas Bahia", "pichau": "Pichau"}
+    for url in RE_URL.findall(p["texto"]):
+        alvo = url.lower()
+        for chave, nome in dominios.items():
+            if chave in alvo:
+                return nome
+    titulo = re.search(r"(?i)cupo\w*\s+(?:de\s+)?(mercado\s+livre|amazon|shopee|kabum|terabyte|magalu|aliexpress|pichau|casas\s+bahia)",
+                       p["texto"])
+    if titulo:
+        return loja_pelo_texto(titulo.group(1))
+    return loja_pelo_texto(p["texto"])
+
+
+def eh_codigo(tok):
+    if tok in NAO_E_CODIGO or not re.search(r"[A-Z]", tok):
+        return False
+    if re.fullmatch(r"\d+(GB|TB|MB|W|HZ|MHZ|X|K|P|MM|CM|V|MAH)", tok):
+        return False  # 16GB, 650W, 144HZ: especificação, não cupom
+    return True
+
+
+def extrair_cupons(texto):
+    """Devolve os cupons do post: [{"codigo", "desc"}]. O código fica numa linha que fala de cupom
+    (ou na linha logo abaixo de 'com cupom:'), escrito todo em maiúsculas."""
+    linhas = texto.splitlines()
+    achados, vistos = [], set()
+    for i, linha in enumerate(linhas):
+        ctx = linha if RE_CTX_CUPOM.search(linha) else ""
+        if not ctx and i and re.search(r"(?i)cupo\w*\s*:?\s*$", linhas[i - 1]):
+            ctx = linhas[i - 1] + " " + linha
+        if not ctx and re.search(r"(?i)\boff\b.*:\s*[A-Z0-9]{4,}", linha):
+            ctx = linha  # "R$ 20 OFF acima de R$ 119: TODOSITE811"
+        if not ctx:
+            continue
+        busca = linha.split("http")[0]
+        for m in RE_CODIGO.finditer(busca):
+            cod = m.group(1)
+            if not eh_codigo(cod) or cod in vistos:
+                continue
+            vistos.add(cod)
+            achados.append({"codigo": cod, "desc": descricao_cupom(ctx)})
+    geral = descricao_cupom(texto)
+    for c in achados:
+        if not c["desc"] and len(achados) == 1:
+            c["desc"] = geral
+    return achados
+
+
+def descricao_cupom(texto):
+    partes = []
+    d = RE_DESCONTO.search(texto)
+    if d:
+        partes.append(re.sub(r"\s+", " ", d.group(1)).replace("off", "OFF").replace("Off", "OFF"))
+    m = RE_MINIMO.search(texto)
+    if m:
+        partes.append(f"acima de R$ {m.group(1).rstrip('.,')}")
+    lim = RE_LIMITE.search(texto)
+    if lim:
+        partes.append(f"limite R$ {lim.group(1).rstrip('.,')}")
+    return ", ".join(partes)
+
+
+def link_resgate(texto):
+    for url in RE_URL.findall(texto):
+        if urlparse(url).netloc.lower().removeprefix("www.") not in NAO_E_PRODUTO:
+            return url.rstrip(".,;")
+    return ""
+
+
+def montar_cupons(todos, agora=None):
+    """Junta os cupons dos últimos dias: um por loja e código, com a primeira vez que apareceu em algum canal."""
+    agora = agora or datetime.now(timezone.utc)
+    desde = (agora - timedelta(days=DIAS_CUPONS)).isoformat()
+    cupons, esgotados = {}, defaultdict(str)
+    for pid, p in sorted(todos.items(), key=lambda kv: kv[1]["data"]):
+        if p["data"] < desde:
+            continue
+        p = dict(p, texto=RE_INVISIVEL.sub("", p["texto"]))  # alguns canais escondem letras invisíveis no meio (Cu\u2060pom)
+        if not RE_CTX_CUPOM.search(p["texto"]):
+            continue
+        achados = extrair_cupons(p["texto"])
+        if not achados:
+            continue
+        if RE_ESGOTADO.search(p["texto"]):
+            linhas_esg = [l for l in p["texto"].splitlines() if RE_ESGOTADO.search(l)]
+            for c in achados:
+                if len(achados) == 1 or any(c["codigo"] in l for l in linhas_esg):
+                    esgotados[c["codigo"]] = p["data"]
+            if len(p["texto"]) < 200:
+                continue  # aviso curto de "cupom X esgotado": não é um cupom novo
+        loja = loja_do_cupom(p)
+        info = interpretar_post(p["texto"])
+        geral = not info or bool(re.match(r"(?is)^\W*(novo\s+)?cupo", p["texto"].strip()))
+        for c in achados:
+            chave = f"{loja}|{c['codigo']}"
+            cp = cupons.get(chave)
+            if not cp:
+                cp = cupons[chave] = {"codigo": c["codigo"], "loja": loja, "desc": "", "primeiro": p["data"], "ultimo": p["data"],
+                                      "vezes": 0, "canais": [], "produtos": [], "geral": False, "link": "", "post": pid}
+            cp["ultimo"] = p["data"]
+            cp["vezes"] += 1
+            if p["canal"] not in cp["canais"]:
+                cp["canais"].append(p["canal"])
+            if c["desc"] and (geral or not cp["desc"]):
+                cp["desc"] = c["desc"]
+            if geral:
+                cp["geral"] = True
+                cp["link"] = link_resgate(p["texto"]) or cp["link"]
+                cp["post"] = cp["post"] if cp["link"] and cp["post"] != pid else pid
+            elif info and len(cp["produtos"]) < 3 and info["nome"] not in cp["produtos"]:
+                cp["produtos"].append(info["nome"])
+            if not cp["link"]:
+                cp["link"] = link_resgate(p["texto"])
+    for chave, cp in list(cupons.items()):  # o mesmo código sem loja descoberta entra no da loja conhecida
+        if cp["loja"]:
+            continue
+        dono = next((c for c in cupons.values() if c["codigo"] == cp["codigo"] and c["loja"]), None)
+        if dono:
+            dono["primeiro"], dono["vezes"] = min(dono["primeiro"], cp["primeiro"]), dono["vezes"] + cp["vezes"]
+            dono["canais"] += [c for c in cp["canais"] if c not in dono["canais"]]
+            dono["desc"], dono["geral"] = dono["desc"] or cp["desc"], dono["geral"] or cp["geral"]
+            del cupons[chave]
+    lista = []
+    for cp in cupons.values():
+        cp["esgotado"] = bool(esgotados.get(cp["codigo"], "") >= cp["ultimo"])
+        lista.append(cp)
+    lista.sort(key=lambda c: c["primeiro"], reverse=True)
+    return {"atualizado": agora.isoformat(timespec="seconds"), "dias": DIAS_CUPONS, "cupons": lista[:600]}
+
+
 # ---------------------------------------------------------------- índice para o site
 def montar_indice(todos, canais):
     grupos = {}            # chave -> {"nome", "cat", "ofertas": [...], "tokens": set de frozensets}
@@ -615,7 +770,9 @@ PREFIXOS_MODELO = {"rtx", "gtx", "rx", "ryzen", "i3", "i5", "i7", "i9", "ultra",
 AJUDA = ("Para pesquisar, escreva o nome do produto (ex.: ak400).\n\nPara ser avisado, mande o produto e o preço máximo, assim:\n\n"
          "ak400 até 150\nrx 9060 xt até 2500\nfonte 650w até 300\n\n"
          
-         "Os botões 🔥 Ofertas do dia, 📉 Maiores quedas, 🔎 Pesquisar e ⚖️ Comparar abrem o radar na hora, aqui dentro do Telegram.\n\n"
+         "Para receber os cupons novos das lojas assim que aparecem nos canais, mande: cupons todas\n"
+         "Só de algumas lojas: cupons shopee mercado livre kabum\nPara parar: cupons parar\n\n"
+         "Os botões 🔥 Ofertas do dia, 📉 Maiores quedas, 🔎 Pesquisar, ⚖️ Comparar e 🎟 Cupons abrem o radar na hora, aqui dentro do Telegram.\n\n"
          "Já as mensagens escritas, 🔔 Meus alertas e 📬 Resumo diário eu leio a cada 10 minutos, então a resposta pode demorar um pouquinho.")
 
 
@@ -702,7 +859,7 @@ def candidatos_do_alerta(a, indice, por_id):
 
 
 BOTOES = {"ofertas": "🔥 Ofertas do dia", "quedas": "📉 Maiores quedas", "vale": "🏆 Vale a pena agora",
-          "pesquisar": "🔎 Pesquisar", "comparar": "⚖️ Comparar",
+          "pesquisar": "🔎 Pesquisar", "comparar": "⚖️ Comparar", "cupons": "🎟 Cupons",
           "alertas": "🔔 Meus alertas", "resumo": "📬 Resumo diário", "ajuda": "❓ Ajuda"}
 ICONE_V = {"top": "🟢", "compensa": "🟩", "razoavel": "🟡", "caro": "🔴", "sem": "⚪"}
 NOME_V = {"top": "Promoção top", "compensa": "Compensa", "razoavel": "Preço razoável", "caro": "Não compensa", "sem": "Acompanhando"}
@@ -716,7 +873,7 @@ def teclado(site):
     """Botões fixos do robô. Os que abrem o site respondem na hora; os outros, na próxima coleta."""
     app = lambda texto, aba: {"text": texto, "web_app": {"url": f"{site}#{aba}"}} if site else {"text": texto}
     return {"keyboard": [[app(BOTOES["ofertas"], "top"), app(BOTOES["quedas"], "quedas")],
-                         [app(BOTOES["pesquisar"], "ofertas"), app(BOTOES["comparar"], "comparar")],
+                         [app(BOTOES["pesquisar"], "ofertas"), app(BOTOES["comparar"], "comparar"), app(BOTOES["cupons"], "cupons")],
                          [{"text": BOTOES["alertas"]}, {"text": BOTOES["resumo"]}, {"text": BOTOES["ajuda"]}]],
             "resize_keyboard": True, "is_persistent": True, "input_field_placeholder": "Produto, ou produto até preço"}
 
@@ -846,7 +1003,100 @@ def criar_alerta(pessoa, novo, indice, por_id):
     return resposta + "Te aviso aqui quando aparecer uma oferta assim."
 
 
-def responder_mensagens(token, tg, pessoas, indice, por_id):
+LOJAS_CUPOM = ["Mercado Livre", "Shopee", "Amazon", "AliExpress", "KaBuM!", "Terabyte", "Magalu", "Casas Bahia", "Pichau"]
+
+
+def lojas_pedidas(texto):
+    """'cupons shopee mercado livre kabum' -> ['Shopee', 'Mercado Livre', 'KaBuM!']."""
+    baixo = slug(texto).replace("-", " ")
+    return [nome for nome in LOJAS_CUPOM if slug(nome).replace("-", " ") in baixo
+            or (nome == "Mercado Livre" and re.search(r"\b(ml|meli)\b", baixo))
+            or (nome == "Magalu" and "magazine" in baixo)]
+
+
+def linha_cupom(c):
+    quando = datetime.fromisoformat(c["primeiro"]).astimezone(FUSO).strftime("%d/%m às %H:%M")
+    topo = f"<b>{h(c['loja'] or 'Loja?')}</b>" + (f" · {h(c['desc'])}" if c["desc"] else "")
+    links = []
+    if c.get("link"):
+        links.append(f'<a href="{h(c["link"])}">🔗 Resgatar</a>')
+    if c.get("post"):
+        links.append(f'<a href="https://t.me/{h(c["post"])}">📣 Post</a>')
+    return (f"{topo}\n🎟 <code>{h(c['codigo'])}</code>\n     🕒 {quando} · {len(c['canais'])} "
+            f"{'canal' if len(c['canais']) == 1 else 'canais'}" + (f"\n     {' · '.join(links)}" if links else ""))
+
+
+def cupons_de(pessoa, cid, dono):
+    """Lojas que a pessoa quer receber: None = desligado. O dono começa recebendo todas."""
+    escolha = pessoa.get("cupons")
+    if escolha is None:
+        return ["todas"] if str(cid) == str(dono) else None
+    return escolha or None
+
+
+def texto_cupons(cupons, pessoa, cid, dono, agora, horas=24):
+    lojas = cupons_de(pessoa, cid, dono)
+    filtro = lojas if lojas and "todas" not in lojas else None
+    lista = [c for c in cupons["cupons"] if c["geral"] and not c["esgotado"]
+             and agora - datetime.fromisoformat(c["ultimo"]) <= timedelta(hours=horas)
+             and (not filtro or c["loja"] in filtro)]
+    if lojas is None:
+        situacao = "🔕 Avisos de cupom desligados. Para ligar, mande: <code>cupons todas</code> (ou só algumas lojas: <code>cupons shopee kabum</code>)."
+    elif filtro:
+        situacao = f"🔔 Você recebe os cupons novos de: {h(', '.join(filtro))}. Para parar: <code>cupons parar</code>."
+    else:
+        situacao = "🔔 Você recebe os cupons novos de todas as lojas. Para escolher: <code>cupons shopee kabum</code>. Para parar: <code>cupons parar</code>."
+    if not lista:
+        return f"Nenhum cupom de loja nas últimas {horas} horas.\n\n{situacao}"
+    return (f"🎟 <b>Cupons das últimas {horas} horas</b> (toque no código para copiar)\n\n"
+            + "\n\n".join(linha_cupom(c) for c in lista[:15]) + f"\n\n{situacao}")
+
+
+def avisar_cupons(cupons, estado, pessoas, token, dono, agora):
+    """Manda os cupons de loja que acabaram de aparecer, uma mensagem por pessoa a cada coleta."""
+    reg = estado.setdefault("_cupons", {})
+    vistos = reg.setdefault("vistos", {})
+    primeira_vez = not reg.get("ligado")
+    novos = []
+    for c in cupons["cupons"]:
+        chave = f"{c['loja']}|{c['codigo']}"
+        if chave in vistos or not c["geral"] or c["esgotado"]:
+            continue
+        vistos[chave] = c["primeiro"]
+        if not primeira_vez and agora - datetime.fromisoformat(c["primeiro"]) <= timedelta(hours=3):
+            novos.append(c)
+    reg["ligado"] = True
+    limite = (agora - timedelta(days=DIAS_CUPONS + 2)).isoformat()
+    reg["vistos"] = {k: v for k, v in vistos.items() if v >= limite}
+    if not novos:
+        return
+    destinos = {str(cid): p for cid, p in pessoas.items()}
+    if dono and str(dono) not in destinos:
+        destinos[str(dono)] = {}
+    for cid, pessoa in destinos.items():
+        lojas = cupons_de(pessoa, cid, dono)
+        if not lojas:
+            continue
+        meus = [c for c in novos if "todas" in lojas or c["loja"] in lojas]
+        if not meus:
+            continue
+        titulo = "🎟 <b>Cupom novo</b>" if len(meus) == 1 else f"🎟 <b>{len(meus)} cupons novos</b>"
+        blocos, atual = [], titulo + " (toque no código para copiar)"
+        for c in meus:
+            if len(atual) > 3300:
+                blocos.append(atual)
+                atual = ""
+            atual = f"{atual}\n\n{linha_cupom(c)}" if atual else linha_cupom(c)
+        blocos.append(atual)
+        try:
+            for b in blocos:
+                telegram(token, "sendMessage", chat_id=int(cid), text=b, parse_mode="HTML", disable_web_page_preview=True)
+            print(f"cupons: {len(meus)} avisados para {cid}")
+        except Exception as erro:
+            print(f"cupons: falha ao avisar ({type(erro).__name__}: {erro})", file=sys.stderr)
+
+
+def responder_mensagens(token, tg, pessoas, indice, por_id, cupons=None):
     """Lê o que as pessoas mandaram ao robô desde a última coleta e responde, com o menu de botões."""
     site, agora = tg.get("site", ""), datetime.now(timezone.utc)
     resp = telegram(token, "getUpdates", offset=tg.get("offset", 0), timeout=0, allowed_updates=["message", "callback_query"])
@@ -900,6 +1150,24 @@ def responder_mensagens(token, tg, pessoas, indice, por_id):
                     enviar(chat["id"], criar_alerta(pessoa, novo, indice, por_id))
                 else:
                     enviar(chat["id"], f"Oi, {h(pessoa['nome'] or 'tudo bem')}! 👋 Eu sou o Radar de Preços.\n\n" + AJUDA)
+            elif re.match(r"^/?(cupo\w*|parar\s+cupo\w*)\b", baixo) and cupons is not None:
+                resto = re.sub(r"^/?(parar\s+)?cupo\w*\s*", "", baixo).strip()
+                if baixo.startswith("parar") or resto in ("parar", "desligar", "nao", "não", "off"):
+                    pessoa["cupons"] = []
+                    enviar(chat["id"], "🔕 Avisos de cupom desligados. Para ligar de novo, mande: <code>cupons todas</code>")
+                elif resto in ("todas", "todos", "tudo", "ligar", "sim", "on"):
+                    pessoa["cupons"] = ["todas"]
+                    enviar(chat["id"], "🔔 Pronto! Te aviso de todo cupom novo de loja assim que aparecer nos canais.\n\n"
+                           + texto_cupons(cupons, pessoa, cid, tg.get("chat"), agora))
+                elif resto and lojas_pedidas(resto):
+                    pessoa["cupons"] = lojas_pedidas(resto)
+                    enviar(chat["id"], f"🔔 Pronto! Te aviso dos cupons novos de: {h(', '.join(pessoa['cupons']))}.\n\n"
+                           + texto_cupons(cupons, pessoa, cid, tg.get("chat"), agora))
+                elif resto:
+                    enviar(chat["id"], "Não reconheci a loja. Lojas: " + ", ".join(LOJAS_CUPOM)
+                           + ".\n\nExemplo: <code>cupons shopee mercado livre</code>")
+                else:
+                    enviar(chat["id"], texto_cupons(cupons, pessoa, cid, tg.get("chat"), agora))
             elif texto == BOTOES["ofertas"] or baixo in ("/ofertas", "ofertas"):
                 enviar(chat["id"], ofertas_do_dia(indice, agora, site))
             elif texto == BOTOES["quedas"] or baixo in ("/quedas", "quedas"):
@@ -949,7 +1217,7 @@ def responder_mensagens(token, tg, pessoas, indice, por_id):
                     print(f"robô: falha no resumo ({erro})", file=sys.stderr)
 
 
-def verificar_alertas(indice, estado):
+def verificar_alertas(indice, estado, cupons=None):
     token = os.environ.get("TELEGRAM_TOKEN", "").strip()
     alertas = ler_alertas()
     if not token:
@@ -962,20 +1230,21 @@ def verificar_alertas(indice, estado):
     por_id = {p["id"]: p for p in indice["produtos"]}
     pessoas = ler_pessoas(token)
     try:
-        if tg.get("config") != 2:
+        if tg.get("config") != 3:
             tg["robo"] = telegram(token, "getMe")["result"]["username"]
             telegram(token, "setMyCommands", commands=[{"command": "ofertas", "description": "Ofertas do dia"},
                                                        {"command": "quedas", "description": "Maiores quedas"},
                                                        {"command": "vale", "description": "O que vale a pena agora"},
                                                        {"command": "meusalertas", "description": "Ver os seus alertas"},
+                                                       {"command": "cupons", "description": "Cupons das lojas e avisos de cupom novo"},
                                                        {"command": "ajuda", "description": "Como usar"}])
             if site:
                 telegram(token, "setChatMenuButton", menu_button={"type": "web_app", "text": "Abrir Radar", "web_app": {"url": site}})
             telegram(token, "setMyDescription", description="Te aviso no Telegram quando um produto de tecnologia ficar barato. "
                      "Toque em Iniciar e me mande o produto e o preço, por exemplo: ak400 até 150.")
             telegram(token, "setMyShortDescription", short_description="Alertas de preço de tecnologia, eletrônicos, eletrodomésticos e casa.")
-            tg["config"] = 2
-        responder_mensagens(token, tg, pessoas, indice, por_id)
+            tg["config"] = 3
+        responder_mensagens(token, tg, pessoas, indice, por_id, cupons)
     except (requests.RequestException, KeyError) as erro:
         print(f"alertas: falha ao falar com o Telegram ({erro})", file=sys.stderr)
     indice["robo"] = tg.get("robo", "")
@@ -991,6 +1260,8 @@ def verificar_alertas(indice, estado):
             base = f"{a['busca'] or a['produto']}|{a['maximo']}|{a['top']}"
             for prod in candidatos_do_alerta(a, indice, por_id):
                 avisar(a, prod, base, agora, site, pessoa["avisos"], token, int(cid))
+    if cupons is not None:
+        avisar_cupons(cupons, estado, pessoas, token, tg.get("chat"), agora)
     guardar_pessoas(pessoas, token)
     print(f"alertas: {len(pessoas)} pessoas, {sum(len(p['alertas']) for p in pessoas.values())} alertas pelo Telegram, {len(alertas)} pelo GitHub")
 
@@ -1085,12 +1356,14 @@ def main():
     buscar_fotos_antigas(todos)
     salvar_posts(todos)
     indice = montar_indice(todos, canais)
+    cupons = montar_cupons(todos)
     try:
-        verificar_alertas(indice, estado)
+        verificar_alertas(indice, estado, cupons)
     except Exception as erro:  # problema no robô ou nos alertas não impede o site de atualizar
         print(f"alertas: erro inesperado ({type(erro).__name__}: {erro}), o site foi atualizado mesmo assim", file=sys.stderr)
     ARQ_ESTADO.write_text(json.dumps(estado, indent=1), encoding="utf-8")
     ARQ_INDICE.write_text(json.dumps(indice, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    ARQ_CUPONS.write_text(json.dumps(cupons, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     if ARQ_ANTIGO.exists():
         ARQ_ANTIGO.unlink()  # formato da primeira versão, substituído por indice.json
     print(f"{entraram} posts novos guardados, {len(todos)} no total, {len(indice['produtos'])} produtos no site")

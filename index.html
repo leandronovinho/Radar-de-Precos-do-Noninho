@@ -170,6 +170,23 @@ select{padding:.38rem .55rem;border:1px solid var(--linha);border-radius:.4rem;b
 .card .rodape b{color:var(--tinta)}
 .card .rodape>span:first-child{white-space:nowrap}
 .mais{display:block;margin:1.1rem auto 0;border:1px solid var(--linha);background:var(--papel);border-radius:.45rem;padding:.6rem 1.2rem;cursor:pointer;font-weight:600}
+.grade-cupons{grid-template-columns:repeat(auto-fill,minmax(17.5rem,1fr))}
+.cupom .usado{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cupom{display:flex;flex-direction:column;gap:.45rem;border:1px solid var(--linha);background:var(--papel);border-radius:.55rem;padding:.85rem .9rem;min-width:0}
+.cupom.novo{border-color:var(--neon);box-shadow:0 0 18px var(--area)}
+.cupom.esgotado{opacity:.55}
+.cupom .topo-card{display:flex;justify-content:space-between;align-items:center;gap:.4rem}
+.cupom .loja{color:var(--suave)}
+.cupom .selo{font-family:var(--mono);font-size:.62rem;text-transform:uppercase;letter-spacing:.08em;padding:.15rem .45rem;border-radius:.3rem;background:var(--neon);color:var(--neon-tinta)}
+.cupom .selo.esg{background:var(--caro);color:#fff}
+.cupom .desc{font-family:var(--titulo);font-size:1.25rem;font-weight:700;line-height:1.15}
+.cupom .codigo{display:flex;align-items:stretch;border:1px dashed var(--neon);border-radius:.4rem;overflow:hidden}
+.cupom .codigo code{flex:1;font-family:var(--mono);font-size:1.02rem;font-weight:700;padding:.5rem .6rem;letter-spacing:.04em;overflow-wrap:anywhere;color:var(--tinta)}
+.cupom .codigo button{border:0;border-left:1px dashed var(--neon);background:var(--area);color:var(--neon);font-weight:700;padding:0 .8rem;cursor:pointer;font-size:.85rem}
+.cupom .codigo button.ok{background:var(--neon);color:var(--neon-tinta)}
+.cupom .sub{font-family:var(--mono);font-size:.68rem;color:var(--suave);line-height:1.5}
+.cupom .acoes{display:flex;gap:.8rem;flex-wrap:wrap;font-size:.85rem;margin-top:auto}
+.cupom .acoes a{color:var(--neon);text-decoration:none;font-weight:700}
 .vazio{border:1px dashed var(--linha);border-radius:.55rem;padding:1.4rem;color:var(--suave);text-align:center;margin-top:1.2rem;grid-column:1/-1}
 
 /* títulos de seção */
@@ -402,6 +419,7 @@ body[data-aba="montar"] .chuva{display:none}
 .guia .caixa p{margin:.35rem 0 0;color:var(--suave);font-size:.92rem}
 @media (max-width:40rem){
   .grade{grid-template-columns:1fr 1fr;gap:.5rem}
+  .grade.grade-cupons{grid-template-columns:1fr}
   .card{padding:.7rem}
   .card .nome{font-size:.9rem;-webkit-line-clamp:3;min-height:3.75em}
   .card .preco{font-size:1.25rem}
@@ -469,6 +487,7 @@ body[data-aba="montar"] .chuva{display:none}
     <nav class="abas-topo" aria-label="Seções">
       <a href="#ofertas" data-aba="ofertas">Ofertas</a>
       <a href="#top" data-aba="top">Promoções top</a>
+      <a href="#cupons" data-aba="cupons">Cupons</a>
       <a href="#quedas" data-aba="quedas">Maiores quedas</a>
       <a href="#comparar" data-aba="comparar">Comparador</a>
       <a href="#montar" data-aba="montar">Montar meu PC</a>
@@ -517,6 +536,21 @@ body[data-aba="montar"] .chuva{display:none}
     </div>
     <div class="chips" id="chips-top" role="group" aria-label="Categorias" style="margin-top:1.2rem"></div>
     <div class="grade" id="grade-top"></div>
+  </section>
+
+  <section id="v-cupons" class="vista" hidden>
+    <div class="cabeca">
+      <p class="olho caps">Copie antes que acabe</p>
+      <h1>Cupons das lojas</h1>
+      <p>Os códigos que apareceram nos canais, do mais novo para o mais antigo, com o desconto, o mínimo e quando apareceram pela primeira vez. Cupom bom esgota em minutos.</p>
+    </div>
+    <div class="chips" id="chips-cupons" role="group" aria-label="Lojas" style="margin-top:1.2rem"></div>
+    <div class="filtros">
+      <div class="seg" id="tipo-cupons" role="group" aria-label="Tipo de cupom"></div>
+      <div class="seg" id="periodo-cupons" role="group" aria-label="Período"></div>
+    </div>
+    <p class="caps" id="conta-cupons" style="color:var(--suave);margin:.9rem 0 0"></p>
+    <div class="grade grade-cupons" id="lista-cupons"></div>
   </section>
 
   <section id="v-quedas" class="vista" hidden>
@@ -972,6 +1006,57 @@ function quedas(dias) {
   });
   return lista.sort((a, b) => b.q - a.q);
 }
+/* ---------- cupons ---------- */
+let cupons = null, lojaCupom = "Todas", tipoCupom = "loja", horasCupom = 24;
+async function carregarCupons() {
+  if (cupons) return;
+  try {
+    const r = await fetch("dados/cupons.json?t=" + Date.now(), {cache: "no-store"});
+    cupons = r.ok ? (await r.json()).cupons || [] : [];
+  } catch (e) { cupons = []; }
+}
+async function desenharCupons() {
+  if (!cupons) { $("lista-cupons").replaceChildren(el("p", {class: "vazio"}, "Carregando os cupons…")); await carregarCupons(); if (aba !== "cupons") return; }
+  const agora = new Date(dados.atualizado || Date.now());
+  const noPeriodo = cupons.filter(c => (tipoCupom === "todos" || c.geral) && agora - new Date(c.ultimo) <= horasCupom * 36e5);
+  const conta = {};
+  for (const c of noPeriodo) conta[c.loja || "Outras"] = (conta[c.loja || "Outras"] || 0) + 1;
+  const lojas = Object.keys(conta).sort((a, b) => conta[b] - conta[a]);
+  if (lojaCupom !== "Todas" && !conta[lojaCupom]) lojaCupom = "Todas";
+  $("chips-cupons").replaceChildren(...[["Todas", noPeriodo.length], ...lojas.map(l => [l, conta[l]])].map(([nome, n]) =>
+    el("button", {class: "chip realce", type: "button", "aria-pressed": String(nome === lojaCupom), onclick: () => { lojaCupom = nome; desenharCupons(); }}, el("b", {}, nome), String(n))));
+  $("tipo-cupons").replaceChildren(...[["loja", "Cupons de loja"], ["todos", "Todos, inclusive de produto"]].map(([id, txt]) =>
+    el("button", {type: "button", "aria-pressed": String(id === tipoCupom), onclick: () => { tipoCupom = id; desenharCupons(); }}, txt)));
+  $("periodo-cupons").replaceChildren(...[[24, "24 horas"], [72, "3 dias"], [168, "7 dias"]].map(([hh, txt]) =>
+    el("button", {type: "button", "aria-pressed": String(hh === horasCupom), onclick: () => { horasCupom = hh; desenharCupons(); }}, txt)));
+  const lista = noPeriodo.filter(c => lojaCupom === "Todas" || (c.loja || "Outras") === lojaCupom).slice(0, 150);
+  $("conta-cupons").textContent = `${lista.length} ${lista.length === 1 ? "cupom" : "cupons"}` + (cupons.length ? "" : " · os cupons aparecem depois da próxima coleta");
+  $("lista-cupons").replaceChildren(...(lista.length ? lista.map(c => cardCupom(c, agora)) :
+    [el("p", {class: "vazio"}, "Nenhum cupom neste período ainda. Tente 3 ou 7 dias.")]));
+}
+function cardCupom(c, agora) {
+  const primeiro = new Date(c.primeiro), novo = !c.esgotado && agora - primeiro <= 2 * 36e5;
+  const btn = el("button", {type: "button", "aria-label": "Copiar o código " + c.codigo}, "Copiar");
+  btn.onclick = async () => {
+    try { await navigator.clipboard.writeText(c.codigo); } catch (e) {
+      const t = el("textarea", {}); t.value = c.codigo; document.body.append(t); t.select(); try { document.execCommand("copy"); } catch (e2) {} t.remove();
+    }
+    btn.textContent = "Copiado!"; btn.classList.add("ok"); setTimeout(() => { btn.textContent = "Copiar"; btn.classList.remove("ok"); }, 1800);
+  };
+  const quando = primeiro.toLocaleString("pt-BR", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"});
+  const sub = [`apareceu ${quando}`, `${c.canais.length} ${c.canais.length === 1 ? "canal" : "canais"}`, c.vezes > 1 ? `${c.vezes} posts` : ""].filter(Boolean).join(" · ");
+  const acoes = [];
+  if (c.link) acoes.push(el("a", {href: c.link, target: "_blank", rel: "noopener noreferrer"}, c.geral ? "🔗 Resgatar" : "🛒 Ver produto"));
+  if (c.post) acoes.push(el("a", {href: "https://t.me/" + c.post, target: "_blank", rel: "noopener noreferrer"}, "📣 Post no canal"));
+  return el("article", {class: "cupom realce" + (novo ? " novo" : "") + (c.esgotado ? " esgotado" : "")},
+    el("div", {class: "topo-card"}, el("span", {class: "loja caps"}, c.loja || "Loja não identificada"),
+      c.esgotado ? el("span", {class: "selo esg"}, "esgotado") : novo ? el("span", {class: "selo"}, "novo") : ""),
+    el("div", {class: "desc"}, c.desc || (c.geral ? "Cupom da loja" : "Cupom de produto")),
+    el("div", {class: "codigo"}, el("code", {}, c.codigo), btn),
+    el("div", {class: "sub"}, sub, !c.geral && c.produtos && c.produtos.length ? el("div", {class: "usado", title: c.produtos.join("; ")}, "usado em: " + c.produtos.map(n => n.replace(/&quot;/g, '"')).join("; ")) : ""),
+    acoes.length ? el("div", {class: "acoes"}, ...acoes) : "");
+}
+
 function desenharQuedas() {
   $("periodo-quedas").replaceChildren(...[[1, "Hoje"], [7, "7 dias"], [30, "30 dias"], [90, "90 dias"]].map(([d, txt]) =>
     el("button", {type: "button", "aria-pressed": String(d === diasQuedas), onclick: () => { diasQuedas = d; desenharQuedas(); }}, txt)));
@@ -1702,7 +1787,7 @@ function rota() {
   const h = decodeURIComponent(location.hash.slice(1));
   const p = h.startsWith("p-") ? porId.get(h.slice(2)) : null;
   if (h.startsWith("b-")) { $("busca").value = h.slice(2).replace(/-/g, " "); categoria = "Todos"; filtroV = "todos"; desenharFiltroV(); }
-  aba = p ? "produto" : ["ofertas", "top", "quedas", "comparar", "montar", "como"].includes(h) ? h : "ofertas";
+  aba = p ? "produto" : ["ofertas", "top", "cupons", "quedas", "comparar", "montar", "como"].includes(h) ? h : "ofertas";
   if (document.body.dataset.aba !== aba) { document.body.dataset.aba = aba; requestAnimationFrame(() => dispatchEvent(new Event("resize"))); }
   document.querySelectorAll(".vista").forEach(v => { v.hidden = v.id !== "v-" + aba; });
   document.querySelectorAll("nav.abas-topo a").forEach(a => { if (a.dataset.aba === aba) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
@@ -1711,6 +1796,7 @@ function rota() {
   if (aba === "ofertas") desenharOfertas();
   if (aba === "top") desenharTop();
   if (aba === "quedas") desenharQuedas();
+  if (aba === "cupons") desenharCupons();
   if (aba === "comparar") desenharComparador();
   if (aba === "montar") desenharMontar();
   atualizarBandeja();
