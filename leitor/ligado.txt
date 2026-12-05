@@ -1,0 +1,3 @@
+Este arquivo avisa o radar do GitHub que o leitor de cupons em tempo real está ligado no PC.
+Enquanto ele existir, o radar NÃO manda cupom para o dono (o leitor do PC já manda na hora).
+Para o radar voltar a mandar os cupons para você, é só apagar este arquivo.
