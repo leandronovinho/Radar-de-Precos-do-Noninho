@@ -359,6 +359,29 @@ def resolver_link(link):
     return f"{dominio}{u.path}".rstrip("/"), loja
 
 
+# Seus códigos de afiliado: o link de compra do radar sai com eles quando a loja aceita código no endereço.
+AFILIADO_AMAZON = "radarleandro-20"
+AFILIADO_MAGALU = "partner_id=3440&promoter_id=2983434"
+
+
+def link_afiliado(url, original=""):
+    """Troca o link do canal pelo seu link de afiliado (Amazon e Magalu). Sem endereço da loja, mantém o original."""
+    if not url:
+        return original
+    dominio, _, caminho = url.partition("/")
+    dominio = dominio.lower().removeprefix("www.")
+    if "amazon.com.br" in dominio:
+        m = re.search(r"/(?:dp|gp/product|gp/aw/d)/([A-Z0-9]{10})", "/" + caminho)
+        if m:
+            return f"https://www.amazon.com.br/dp/{m.group(1)}?tag={AFILIADO_AMAZON}"
+        return original
+    if dominio.endswith("magazineluiza.com.br") or dominio.endswith("magazinevoce.com.br"):
+        if dominio.endswith("magazinevoce.com.br"):
+            caminho = caminho.split("/", 1)[1] if "/" in caminho else ""   # tira a loja de outro afiliado
+        return f"https://www.magazineluiza.com.br/{caminho.strip('/')}/?{AFILIADO_MAGALU}"
+    return original
+
+
 def loja_pelo_texto(texto):
     baixo = texto.lower()
     return next((nome for chave, nome in LOJAS.items() if chave in baixo), "")
@@ -645,7 +668,7 @@ def montar_indice(todos, canais):
             repetida["loja"] = repetida["loja"] or loja
             continue
         g["ofertas"].append({"quando": quando, "preco": info["preco"], "cupom": info["cupom"],
-                             "pag": info["pagamento"], "link": info["link"], "loja": loja,
+                             "pag": info["pagamento"], "link": link_afiliado(p.get("url"), info["link"]), "loja": loja,
                              "canal": p["canal"], "canais": {p["canal"]}, "posts": 1, "post": pid, "versoes": info["versoes"],
                              "foto": p.get("foto", "")})
 
@@ -1073,6 +1096,8 @@ def avisar_cupons(cupons, estado, pessoas, token, dono, agora):
     destinos = {str(cid): p for cid, p in pessoas.items()}
     if dono and str(dono) not in destinos:
         destinos[str(dono)] = {}
+    if dono and (RAIZ / "leitor" / "ligado.txt").exists():
+        destinos.pop(str(dono), None)  # o dono já recebe na hora pelo leitor em tempo real
     for cid, pessoa in destinos.items():
         lojas = cupons_de(pessoa, cid, dono)
         if not lojas:
