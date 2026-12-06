@@ -540,7 +540,18 @@
    "AliExpress|TDP6": "2026-12-05T20:52:34+00:00",
    "AliExpress|TDP7": "2026-12-05T20:52:34+00:00",
    "AliExpress|TDP1": "2026-12-04T20:16:11+00:00",
-   "Mercado Livre|CBMELI": "2026-12-06T03:00:10+00:00"
+   "Mercado Livre|CBMELI": "2026-12-06T03:00:10+00:00",
+   "Shopee|TICKET": "2026-12-06T03:20:45+00:00",
+   "Shopee|ALTO": "2026-12-06T03:20:45+00:00",
+   "Shopee|PELA": "2026-12-06T03:20:45+00:00",
+   "Shopee|NOSSA": "2026-12-06T03:20:45+00:00",
+   "Shopee|EQUIPE": "2026-12-06T03:20:45+00:00",
+   "Shopee|CLICAR": "2026-12-06T03:20:45+00:00",
+   "Shopee|AUMENTAR": "2026-12-06T03:20:45+00:00",
+   "Shopee|SUAS": "2026-12-06T03:20:45+00:00",
+   "Shopee|CHANCES": "2026-12-06T03:20:45+00:00",
+   "Shopee|GANHAR": "2026-12-06T03:20:45+00:00",
+   "Shopee|EXCLUSIVO": "2026-12-06T03:20:45+00:00"
   },
   "ligado": true
  }
