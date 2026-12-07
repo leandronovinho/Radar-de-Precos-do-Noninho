@@ -487,11 +487,6 @@
    "AliExpress|AFFBF01": "2026-11-28T12:33:55+00:00",
    "AliExpress|BLACKAE1": "2026-11-28T12:33:55+00:00",
    "Mercado Livre|QUEROPROMOS22": "2026-11-28T12:01:58+00:00",
-   "Amazon|10SONHOBLACK": "2026-11-28T12:00:10+00:00",
-   "Mercado Livre|MELIGVN": "2026-11-28T12:00:09+00:00",
-   "Mercado Livre|MELIG21": "2026-11-28T12:00:09+00:00",
-   "Mercado Livre|M2JMELI": "2026-11-28T12:00:09+00:00",
-   "AliExpress|RENOVADOS": "2026-11-28T11:53:18+00:00",
    "Mercado Livre|MEIA": "2026-11-30T02:38:48+00:00",
    "Mercado Livre|NOITE": "2026-11-30T02:38:48+00:00",
    "Mercado Livre|IMPORTANTE": "2026-11-30T02:38:48+00:00",
@@ -575,7 +570,10 @@
    "Mercado Livre|ECONOMIACOMMELI": "2026-12-07T11:44:08+00:00",
    "Mercado Livre|OFERTANACOMPRA": "2026-12-07T11:44:08+00:00",
    "|GVGTEC": "2026-11-30T21:01:41+00:00",
-   "|BR20": "2026-11-30T21:01:41+00:00"
+   "|BR20": "2026-11-30T21:01:41+00:00",
+   "Mercado Livre|OFERTATECHCASA": "2026-12-07T12:00:06+00:00",
+   "Mercado Livre|UDMELI": "2026-12-07T12:00:05+00:00",
+   "Mercado Livre|0UMELI": "2026-12-07T12:00:05+00:00"
   },
   "ligado": true
  }
