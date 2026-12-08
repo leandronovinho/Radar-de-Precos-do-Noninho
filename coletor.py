@@ -1401,11 +1401,16 @@ def verificar_alertas(indice, estado, cupons=None):
         return
     tg = estado.setdefault("_telegram", {})
     repo = os.environ.get("GITHUB_REPOSITORY", "")
-    tg["site"] = site = f"https://{repo.split('/')[0].lower()}.github.io/{repo.split('/')[1]}/" if "/" in repo else ""
+    dono_repo, _, nome_repo = repo.partition("/")
+    if nome_repo.lower() == f"{dono_repo.lower()}.github.io":
+        site = f"https://{nome_repo.lower()}/"   # site principal da conta: radardonovinho.github.io
+    else:
+        site = f"https://{dono_repo.lower()}.github.io/{nome_repo}/" if nome_repo else ""
+    tg["site"] = site
     por_id = {p["id"]: p for p in indice["produtos"]}
     pessoas = ler_pessoas(token)
     try:
-        if tg.get("config") != 3:
+        if tg.get("config") != 4:
             tg["robo"] = telegram(token, "getMe")["result"]["username"]
             telegram(token, "setMyCommands", commands=[{"command": "ofertas", "description": "Ofertas do dia"},
                                                        {"command": "quedas", "description": "Maiores quedas"},
@@ -1418,7 +1423,7 @@ def verificar_alertas(indice, estado, cupons=None):
             telegram(token, "setMyDescription", description="Te aviso no Telegram quando um produto de tecnologia ficar barato. "
                      "Toque em Iniciar e me mande o produto e o preço, por exemplo: ak400 até 150.")
             telegram(token, "setMyShortDescription", short_description="Alertas de preço de tecnologia, eletrônicos, eletrodomésticos e casa.")
-            tg["config"] = 3
+            tg["config"] = 4
         responder_mensagens(token, tg, pessoas, indice, por_id, cupons)
     except (requests.RequestException, KeyError) as erro:
         print(f"alertas: falha ao falar com o Telegram ({erro})", file=sys.stderr)
@@ -1446,7 +1451,7 @@ def verificar_alertas(indice, estado, cupons=None):
 
 
 # ---------------------------------------------------------------- canal público no Telegram
-ARQ_CANAL = RAIZ / "canal-telegram.txt"   # uma linha com o @ do canal, por exemplo @radardononinho
+ARQ_CANAL = RAIZ / "canal-telegram.txt"   # uma linha com o @ do canal, por exemplo @radardonovinho
 POSTS_CANAL_POR_RODADA = 4
 CUPONS_CANAL_POR_RODADA = 4
 

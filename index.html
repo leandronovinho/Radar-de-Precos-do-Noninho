@@ -730,7 +730,7 @@ const ler = (k, padrao) => { try { const v = JSON.parse(localStorage.getItem(k))
 /* ---------- alertas ---------- */
 function repositorio() {
   if (!location.hostname.endsWith(".github.io")) return null;
-  const repo = location.pathname.split("/").filter(Boolean)[0];
+  const repo = location.pathname.split("/").filter(Boolean)[0] || location.hostname;
   return repo ? {dono: location.hostname.split(".")[0], repo} : null;
 }
 let alertaPorProduto = new Map();
