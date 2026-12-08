@@ -11,7 +11,7 @@ Uso:
 
 Configuração no arquivo .env (ao lado deste arquivo):
   API_ID, API_HASH   -> de https://my.telegram.org
-  BOT_TOKEN          -> token do @radar_leandro_bot
+  BOT_TOKEN          -> token do @radardonovinho_bot
   CHAT_ID            -> para quem o robô manda os cupons
   LOJAS              -> opcional: "Shopee,Mercado Livre" (vazio = todas)
   CANAIS             -> opcional: só estes canais, separados por vírgula (vazio = todos os canais que você segue)
@@ -59,7 +59,7 @@ def configurar():
     print("Pegue o api_id e o api_hash em https://my.telegram.org (API development tools).")
     api_id = input("api_id (só números): ").strip()
     api_hash = input("api_hash: ").strip()
-    print("O token do robô é o do @radar_leandro_bot (no @BotFather: /mybots > radar_leandro_bot > API Token).")
+    print("O token do robô é o do @radardonovinho_bot (no @BotFather: /mybots > radardonovinho_bot > API Token).")
     token = input("Token do robô (cole com Ctrl+V e aperte Enter): ").strip()
     chat = input("Para quem mandar os cupons [Enter = você, 1120643798]: ").strip() or "1120643798"
     ARQ_ENV.write_text(f"API_ID={api_id}\nAPI_HASH={api_hash}\nBOT_TOKEN={token}\nCHAT_ID={chat}\n"
@@ -70,7 +70,7 @@ def configurar():
 def completar_token():
     """Se o token do robô ficou vazio, pede só ele (aparecendo na tela) e grava."""
     linhas = ARQ_ENV.read_text(encoding="utf-8").splitlines()
-    print("\nFalta o token do robô @radar_leandro_bot.")
+    print("\nFalta o token do robô @radardonovinho_bot.")
     print("No Telegram, conversa com o BotFather: toque no código da última mensagem para copiar.")
     token = ""
     while ":" not in token:
