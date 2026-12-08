@@ -344,16 +344,22 @@ def tapar_buracos(canal, recentes, todos, e, numero_post, paginas_max=15):
 
 def resolver_link(link):
     """Abre o link encurtado e devolve (endereço final, nome da loja)."""
-    final = link
+    final, caminho_todo = link, [link]
     try:
         r = requests.get(link, headers=UA, timeout=12, allow_redirects=True, stream=True)
         final = r.url
+        caminho_todo = [h.url for h in r.history] + [final]
         r.close()
     except requests.RequestException:
         pass
     u = urlparse(final)
     dominio = u.netloc.lower().removeprefix("www.")
     loja = next((nome for chave, nome in LOJAS.items() if chave in dominio), "")
+    if loja == "AliExpress":  # o link costuma cair numa página de moedas; o número do produto fica no caminho
+        for endereco in caminho_todo:
+            m = RE_ITEM_ALI.search(endereco)
+            if m:
+                return f"aliexpress.com/item/{m.group(1)}.html", loja
     if dominio in ENCURTADORES:
         return "", loja
     return f"{dominio}{u.path}".rstrip("/"), loja
@@ -423,6 +429,71 @@ def converter_shopee(todos):
     print(f"shopee: {feitos} links de afiliado novos, {len(LINKS_SHOPEE)} no total, {max(0, len(faltando) - feitos)} na fila")
 
 
+# AliExpress: link de afiliado pela API oficial (segredos ALI_APP_KEY, ALI_APP_SECRET e ALI_TRACKING_ID no GitHub)
+RE_ITEM_ALI = re.compile(r"(?:/item/|[?&](?:productIds?|itemId|x_object_id)=|%26(?:productIds?|itemId)%3D)(\d{10,})")
+ARQ_LINKS_ALI = PASTA_DADOS / "links_aliexpress.json"
+ALI_API = "https://api-sg.aliexpress.com/sync"
+ALI_POR_RODADA = 300
+LINKS_ALI = {}   # número do produto -> link de afiliado
+
+
+def produto_ali(url):
+    m = re.search(r"aliexpress\.[a-z.]+/item/(\d{10,})", url or "")
+    return m.group(1) if m else ""
+
+
+def ali_api(metodo, **params):
+    chave, segredo = os.environ.get("ALI_APP_KEY", "").strip(), os.environ.get("ALI_APP_SECRET", "").strip()
+    if not (chave and segredo):
+        return None
+    params.update({"method": metodo, "app_key": chave, "sign_method": "sha256",
+                   "timestamp": str(int(time.time() * 1000)), "v": "2.0"})
+    texto = "".join(f"{k}{params[k]}" for k in sorted(params))
+    params["sign"] = hmac.new(segredo.encode(), texto.encode(), hashlib.sha256).hexdigest().upper()
+    r = requests.post(ALI_API, data=params, timeout=25)
+    r.raise_for_status()
+    return r.json()
+
+
+def converter_aliexpress(todos):
+    """Cria (aos poucos, dos mais novos para os mais velhos) os links de afiliado dos produtos da AliExpress."""
+    LINKS_ALI.update(json.loads(ARQ_LINKS_ALI.read_text(encoding="utf-8")) if ARQ_LINKS_ALI.exists() else {})
+    if not (os.environ.get("ALI_APP_KEY") and os.environ.get("ALI_APP_SECRET")):
+        print("aliexpress: faltam os segredos ALI_APP_KEY e ALI_APP_SECRET, links da AliExpress ficam como vieram")
+        return
+    rastreio = os.environ.get("ALI_TRACKING_ID", "").strip() or "default"
+    faltando = []
+    for p in sorted(todos.values(), key=lambda p: p["data"], reverse=True):
+        item = produto_ali(p.get("url"))
+        if item and item not in LINKS_ALI and item not in faltando:
+            faltando.append(item)
+    feitos = 0
+    fila = faltando[:ALI_POR_RODADA]
+    for i in range(0, len(fila), 20):
+        lote = fila[i:i + 20]
+        try:
+            resp = ali_api("aliexpress.affiliate.link.generate", promotion_link_type="0", tracking_id=rastreio,
+                           source_values=",".join(f"https://www.aliexpress.com/item/{n}.html" for n in lote))
+        except requests.RequestException as erro:
+            print(f"aliexpress: falha na API ({erro})", file=sys.stderr)
+            break
+        res = ((resp or {}).get("aliexpress_affiliate_link_generate_response") or {}).get("resp_result") or {}
+        links = (((res.get("result") or {}).get("promotion_links") or {}).get("promotion_link")) or []
+        if not links and res.get("resp_code") not in (200, "200"):
+            print(f"aliexpress: a API não devolveu link ({json.dumps(resp, ensure_ascii=False)[:300]})", file=sys.stderr)
+            break
+        for l in links:
+            n = produto_ali(l.get("source_value", "").replace("https://www.", ""))
+            if n and l.get("promotion_link"):
+                LINKS_ALI[n] = l["promotion_link"]
+                feitos += 1
+        for n in lote:   # produto que a AliExpress não aceita (fora do programa) não volta para a fila
+            LINKS_ALI.setdefault(n, "")
+        time.sleep(0.5)
+    ARQ_LINKS_ALI.write_text(json.dumps(LINKS_ALI, separators=(",", ":")), encoding="utf-8")
+    print(f"aliexpress: {feitos} links de afiliado novos, {sum(1 for v in LINKS_ALI.values() if v)} no total")
+
+
 def link_afiliado(url, original=""):
     """Troca o link do canal pelo seu link de afiliado (Amazon e Magalu). Sem endereço da loja, mantém o original."""
     if not url:
@@ -438,6 +509,8 @@ def link_afiliado(url, original=""):
         if dominio.endswith("magazinevoce.com.br"):
             caminho = caminho.split("/", 1)[1] if "/" in caminho else ""   # tira a loja de outro afiliado
         return f"https://www.magazineluiza.com.br/{caminho.strip('/')}/?{AFILIADO_MAGALU}"
+    if "aliexpress." in dominio:
+        return LINKS_ALI.get(produto_ali(url)) or original
     if "shopee.com.br" in dominio:
         return LINKS_SHOPEE.get(produto_shopee(url), original)
     return original
@@ -1458,6 +1531,10 @@ def main():
         converter_shopee(todos)
     except Exception as erro:  # problema na Shopee não impede o site de atualizar
         print(f"shopee: erro inesperado ({type(erro).__name__}: {erro})", file=sys.stderr)
+    try:
+        converter_aliexpress(todos)
+    except Exception as erro:  # problema na AliExpress não impede o site de atualizar
+        print(f"aliexpress: erro inesperado ({type(erro).__name__}: {erro})", file=sys.stderr)
     indice = montar_indice(todos, canais)
     cupons = montar_cupons(todos)
     try:
