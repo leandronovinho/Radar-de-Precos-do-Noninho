@@ -9,7 +9,8 @@
    "35044-35049",
    "35817-35823",
    "36121-36135",
-   "37121-37125"
+   "37121-37125",
+   "37162-37213"
   ]
  },
  "HardTecPromocoes": {
@@ -27,7 +28,8 @@
    "249842-249846",
    "250534-250550",
    "250601-250619",
-   "250741-250748"
+   "250741-250748",
+   "252062-252142"
   ]
  },
  "grape_tec": {
@@ -46,7 +48,8 @@
    "234438-234444",
    "235884-235889",
    "236088-236095",
-   "236161-236165"
+   "236161-236165",
+   "238094-238238"
   ]
  },
  "IskandarSouza": {
@@ -55,7 +58,8 @@
   "buracos_vistos": [
    "199072-199077",
    "201089-201096",
-   "202220-202224"
+   "202220-202224",
+   "203355-203377"
   ]
  },
  "gtOFERTAS": {
@@ -64,13 +68,16 @@
   "buracos_vistos": [
    "194031-194039",
    "194058-194064",
-   "194084-194088"
+   "194084-194088",
+   "196588-196712"
   ]
  },
  "cuponsjersu": {
   "antes": 129482,
   "completo": true,
-  "buracos_vistos": []
+  "buracos_vistos": [
+   "136791-136813"
+  ]
  },
  "TJGOFERTASs": {
   "antes": 87962,
@@ -88,13 +95,16 @@
    "105890-105896",
    "106398-106402",
    "106947-106954",
-   "107004-107009"
+   "107004-107009",
+   "108434-108471"
   ]
  },
  "PROMOSGERAISTJ": {
   "antes": 27764,
   "completo": true,
-  "buracos_vistos": []
+  "buracos_vistos": [
+   "39333-39366"
+  ]
  },
  "_telegram": {
   "site": "https://radardonovinho.github.io/",
@@ -199,13 +209,16 @@
   "antes": 38863,
   "completo": true,
   "buracos_vistos": [
-   "48501-48505"
+   "48501-48505",
+   "49145-49153"
   ]
  },
  "canalrodrigomoreira": {
   "antes": 51283,
   "completo": true,
-  "buracos_vistos": []
+  "buracos_vistos": [
+   "66383-66422"
+  ]
  },
  "ofertasepromoaquibr": {
   "antes": 49008,
@@ -214,7 +227,8 @@
    "74012-74018",
    "75023-75027",
    "75089-75093",
-   "76120-76127"
+   "76120-76127",
+   "78326-78389"
   ]
  },
  "afiliadosshopeebroficial": {
@@ -385,29 +399,6 @@
    "Mercado Livre|SUPERPROMO18": "2026-11-30T01:06:26+00:00",
    "Mercado Livre|VEMDECUPOM": "2026-11-30T00:15:54+00:00",
    "Mercado Livre|SEUCUPOM": "2026-11-29T23:59:48+00:00",
-   "Mercado Livre|MUITOBARATO": "2026-11-29T23:06:57+00:00",
-   "Amazon|OLHAOESPORTE": "2026-11-29T22:53:55+00:00",
-   "Amazon|15DOMINGO": "2026-11-29T22:15:14+00:00",
-   "Amazon|DOMINGO150": "2026-11-29T22:01:35+00:00",
-   "Mercado Livre|MELI33M": "2026-11-29T22:00:07+00:00",
-   "Amazon|15OFFDOMINGO": "2026-11-29T21:30:34+00:00",
-   "Amazon|DOMINGO15OFF": "2026-11-29T21:00:15+00:00",
-   "Amazon|BLACK60OFF": "2026-11-29T21:00:09+00:00",
-   "Mercado Livre|PROMOCERTAML": "2026-11-29T20:57:04+00:00",
-   "Amazon|TORCIDA50": "2026-11-29T19:57:52+00:00",
-   "Mercado Livre|DESCONTABF300": "2026-11-29T18:38:45+00:00",
-   "Amazon|DOMINGO30": "2026-11-29T18:30:57+00:00",
-   "Mercado Livre|COMPRAAGORA": "2026-11-29T18:28:43+00:00",
-   "Mercado Livre|AUTO": "2026-11-29T18:01:13+00:00",
-   "Mercado Livre|FERAMENTAS": "2026-11-29T18:01:13+00:00",
-   "Mercado Livre|21NMELI": "2026-11-29T18:00:08+00:00",
-   "Mercado Livre|ESPECIALDESCONTOS": "2026-11-29T17:48:11+00:00",
-   "Mercado Livre|MAISDESCONTO": "2026-11-29T17:33:07+00:00",
-   "Mercado Livre|CORREAQUINOML": "2026-11-29T16:46:57+00:00",
-   "Mercado Livre|CUPOMDEHOJE": "2026-11-29T16:33:40+00:00",
-   "|RODRIGOMOREIRA": "2026-11-29T15:47:53+00:00",
-   "Mercado Livre|TJ4MELI": "2026-11-29T15:00:16+00:00",
-   "Mercado Livre|BATEUDESCONTO": "2026-11-29T14:58:36+00:00",
    "Mercado Livre|MEIA": "2026-11-30T02:38:48+00:00",
    "Mercado Livre|NOITE": "2026-11-30T02:38:48+00:00",
    "Mercado Livre|IMPORTANTE": "2026-11-30T02:38:48+00:00",
@@ -415,7 +406,6 @@
    "Mercado Livre|QUANDO": "2026-11-30T02:38:48+00:00",
    "Mercado Livre|ESTIVER": "2026-11-30T02:38:48+00:00",
    "Mercado Livre|ATIVO": "2026-11-30T02:38:48+00:00",
-   "Mercado Livre|OFERTAS35": "2026-11-29T15:25:32+00:00",
    "Mercado Livre|MELILX": "2026-12-05T03:00:13+00:00",
    "Shopee|RENOVADOS": "2026-11-30T12:01:22+00:00",
    "Amazon|SAIU": "2026-12-05T11:20:17+00:00",
@@ -544,7 +534,26 @@
    "AliExpress|TDP9": "2026-12-08T12:13:52+00:00",
    "Mercado Livre|MELIIS": "2026-12-08T12:25:20+00:00",
    "Shopee|DEZEMBROSH0AF": "2026-12-08T12:42:28+00:00",
-   "KaBuM!|INTELPROMO": "2026-12-08T12:32:09+00:00"
+   "KaBuM!|INTELPROMO": "2026-12-08T12:32:09+00:00",
+   "Amazon|APROVEITA50": "2026-12-08T22:18:57+00:00",
+   "Mercado Livre|MEGADESCONTO": "2026-12-08T21:17:12+00:00",
+   "Magalu|PAYDAY100OFF": "2026-12-08T21:06:00+00:00",
+   "Magalu|PAYDAY200": "2026-12-08T21:06:00+00:00",
+   "Magalu|300PAYDAY": "2026-12-08T21:06:00+00:00",
+   "Mercado Livre|SAMSUNG10OFF": "2026-12-08T19:50:50+00:00",
+   "KaBuM!|JOGOS": "2026-12-08T19:06:01+00:00",
+   "KaBuM!|JOGONAMAO": "2026-12-08T19:05:54+00:00",
+   "Shopee|GOOGLE10": "2026-12-08T18:02:22+00:00",
+   "Mercado Livre|MELIUM": "2026-12-08T18:00:07+00:00",
+   "Mercado Livre|ETMELI": "2026-12-08T18:00:07+00:00",
+   "KaBuM!|PLACAS": "2026-12-08T17:59:34+00:00",
+   "Shopee|EXCLUSIVOS": "2026-12-08T16:45:12+00:00",
+   "Shopee|CLUBE": "2026-12-08T16:45:12+00:00",
+   "Shopee|ESPORTE": "2026-12-08T16:45:12+00:00",
+   "Shopee|DEZESPORTE15OFF": "2026-12-08T16:45:12+00:00",
+   "Mercado Livre|BUMELI": "2026-12-08T16:00:06+00:00",
+   "Shopee|3U4M0MU1T0": "2026-12-08T15:00:24+00:00",
+   "Mercado Livre|5YMELI": "2026-12-08T15:00:08+00:00"
   },
   "ligado": true
  },
@@ -848,7 +857,25 @@
    "AliExpress|TDP8": "2026-12-08T12:13:52+00:00",
    "AliExpress|TDP9": "2026-12-08T12:13:52+00:00",
    "Shopee|DEZEMBROSH0AF": "2026-12-08T12:42:28+00:00",
-   "KaBuM!|INTELPROMO": "2026-12-08T12:32:09+00:00"
+   "KaBuM!|INTELPROMO": "2026-12-08T12:32:09+00:00",
+   "Mercado Livre|MEGADESCONTO": "2026-12-08T21:17:12+00:00",
+   "Magalu|PAYDAY100OFF": "2026-12-08T21:06:00+00:00",
+   "Magalu|PAYDAY200": "2026-12-08T21:06:00+00:00",
+   "Magalu|300PAYDAY": "2026-12-08T21:06:00+00:00",
+   "Mercado Livre|SAMSUNG10OFF": "2026-12-08T19:50:50+00:00",
+   "KaBuM!|JOGOS": "2026-12-08T19:06:01+00:00",
+   "KaBuM!|JOGONAMAO": "2026-12-08T19:05:54+00:00",
+   "Shopee|GOOGLE10": "2026-12-08T18:02:22+00:00",
+   "Mercado Livre|MELIUM": "2026-12-08T18:00:07+00:00",
+   "Mercado Livre|ETMELI": "2026-12-08T18:00:07+00:00",
+   "KaBuM!|PLACAS": "2026-12-08T17:59:34+00:00",
+   "Shopee|EXCLUSIVOS": "2026-12-08T16:45:12+00:00",
+   "Shopee|CLUBE": "2026-12-08T16:45:12+00:00",
+   "Shopee|ESPORTE": "2026-12-08T16:45:12+00:00",
+   "Shopee|DEZESPORTE15OFF": "2026-12-08T16:45:12+00:00",
+   "Mercado Livre|BUMELI": "2026-12-08T16:00:06+00:00",
+   "Shopee|3U4M0MU1T0": "2026-12-08T15:00:24+00:00",
+   "Mercado Livre|5YMELI": "2026-12-08T15:00:08+00:00"
   },
   "canal": "@radardonovinho"
  }
