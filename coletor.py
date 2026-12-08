@@ -364,6 +364,65 @@ AFILIADO_AMAZON = "radarleandro-20"
 AFILIADO_MAGALU = "partner_id=3440&promoter_id=2983434"
 
 
+# Shopee: o link de afiliado é criado pela API oficial (segredos SHOPEE_APP_ID e SHOPEE_SECRET no GitHub)
+ARQ_LINKS_SHOPEE = PASTA_DADOS / "links_shopee.json"
+SHOPEE_API = "https://open-api.affiliate.shopee.com.br/graphql"
+SHOPEE_POR_RODADA = 200
+LINKS_SHOPEE = {}   # "loja/item" -> link curto de afiliado (guardado em dados/links_shopee.json)
+
+
+def produto_shopee(url):
+    """'loja/item' de um endereço de produto da Shopee, ou '' se não for página de produto."""
+    m = (re.search(r"shopee\.com\.br/(?:opaanlp|product)/(\d+)/(\d+)", url or "")
+         or re.search(r"shopee\.com\.br/.*-i\.(\d+)\.(\d+)", url or ""))
+    return f"{m.group(1)}/{m.group(2)}" if m else ""
+
+
+def shopee_api(consulta):
+    app, segredo = os.environ.get("SHOPEE_APP_ID", "").strip(), os.environ.get("SHOPEE_SECRET", "").strip()
+    if not (app and segredo):
+        return None
+    corpo = json.dumps({"query": consulta}, separators=(",", ":"))
+    agora = str(int(time.time()))
+    assinatura = hashlib.sha256((app + agora + corpo + segredo).encode()).hexdigest()
+    r = requests.post(SHOPEE_API, data=corpo, timeout=20, headers={
+        "Content-Type": "application/json",
+        "Authorization": f"SHA256 Credential={app}, Timestamp={agora}, Signature={assinatura}"})
+    r.raise_for_status()
+    return r.json()
+
+
+def converter_shopee(todos):
+    """Cria (aos poucos, dos mais novos para os mais velhos) os links de afiliado dos produtos da Shopee."""
+    LINKS_SHOPEE.update(json.loads(ARQ_LINKS_SHOPEE.read_text(encoding="utf-8")) if ARQ_LINKS_SHOPEE.exists() else {})
+    if not (os.environ.get("SHOPEE_APP_ID") and os.environ.get("SHOPEE_SECRET")):
+        print("shopee: faltam os segredos SHOPEE_APP_ID e SHOPEE_SECRET, links da Shopee ficam como vieram")
+        return
+    faltando = []
+    for p in sorted(todos.values(), key=lambda p: p["data"], reverse=True):
+        chave = produto_shopee(p.get("url"))
+        if chave and chave not in LINKS_SHOPEE and chave not in faltando:
+            faltando.append(chave)
+    feitos = 0
+    for chave in faltando[:SHOPEE_POR_RODADA]:
+        loja, item = chave.split("/")
+        origem = f"https://shopee.com.br/product/{loja}/{item}"
+        try:
+            resp = shopee_api('mutation{generateShortLink(input:{originUrl:%s,subIds:["radar"]}){shortLink}}' % json.dumps(origem))
+            link = ((resp or {}).get("data") or {}).get("generateShortLink", {}) or {}
+            if not link.get("shortLink"):
+                print(f"shopee: a API não devolveu link ({json.dumps((resp or {}).get('errors'), ensure_ascii=False)[:300]})", file=sys.stderr)
+                break
+            LINKS_SHOPEE[chave] = link["shortLink"]
+            feitos += 1
+        except requests.RequestException as erro:
+            print(f"shopee: falha na API ({erro})", file=sys.stderr)
+            break
+        time.sleep(0.3)
+    ARQ_LINKS_SHOPEE.write_text(json.dumps(LINKS_SHOPEE, separators=(",", ":")), encoding="utf-8")
+    print(f"shopee: {feitos} links de afiliado novos, {len(LINKS_SHOPEE)} no total, {max(0, len(faltando) - feitos)} na fila")
+
+
 def link_afiliado(url, original=""):
     """Troca o link do canal pelo seu link de afiliado (Amazon e Magalu). Sem endereço da loja, mantém o original."""
     if not url:
@@ -379,6 +438,8 @@ def link_afiliado(url, original=""):
         if dominio.endswith("magazinevoce.com.br"):
             caminho = caminho.split("/", 1)[1] if "/" in caminho else ""   # tira a loja de outro afiliado
         return f"https://www.magazineluiza.com.br/{caminho.strip('/')}/?{AFILIADO_MAGALU}"
+    if "shopee.com.br" in dominio:
+        return LINKS_SHOPEE.get(produto_shopee(url), original)
     return original
 
 
@@ -1393,6 +1454,10 @@ def main():
     entraram = guardar_novos(todos, novos)
     buscar_fotos_antigas(todos)
     salvar_posts(todos)
+    try:
+        converter_shopee(todos)
+    except Exception as erro:  # problema na Shopee não impede o site de atualizar
+        print(f"shopee: erro inesperado ({type(erro).__name__}: {erro})", file=sys.stderr)
     indice = montar_indice(todos, canais)
     cupons = montar_cupons(todos)
     try:
