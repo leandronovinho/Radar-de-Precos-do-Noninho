@@ -923,6 +923,31 @@ def telegram(token, metodo, **dados):
     return r.json()
 
 
+def enviar_com_foto(token, chat, foto, texto, parse_mode=None):
+    """Manda a oferta com a foto do produto, como os canais de promoção fazem.
+    A foto é baixada aqui e enviada como arquivo, porque o Telegram costuma recusar links das próprias fotos dele
+    (cdn*.telesco.pe). Legenda de foto aceita até 1024 letras: se o texto passar disso, vai a foto e logo depois o texto.
+    Se a foto falhar de qualquer jeito, manda só o texto, para a oferta nunca deixar de chegar."""
+    extra = {"parse_mode": parse_mode} if parse_mode else {}
+    if foto:
+        legenda = texto if len(re.sub(r"<[^>]+>", "", texto)) <= 1024 else ""
+        try:
+            img = requests.get(foto, timeout=15, headers={"User-Agent": "Mozilla/5.0"})
+            img.raise_for_status()
+            tipo = img.headers.get("content-type", "image/jpeg").split(";")[0]
+            if not tipo.startswith("image/") or len(img.content) > 9_000_000:
+                raise ValueError("não é imagem")
+            r = requests.post(f"https://api.telegram.org/bot{token}/sendPhoto", timeout=30,
+                              data={"chat_id": str(chat), **({"caption": legenda} if legenda else {}), **(extra if legenda else {})},
+                              files={"photo": ("produto." + tipo.split("/")[1].replace("jpeg", "jpg"), img.content, tipo)})
+            r.raise_for_status()
+            if legenda:
+                return r.json()
+        except Exception as erro:
+            print(f"foto: não deu para mandar a foto ({type(erro).__name__}), vai só o texto", file=sys.stderr)
+    return telegram(token, "sendMessage", chat_id=chat, text=texto, disable_web_page_preview=True, **extra)
+
+
 ARQ_PESSOAS = PASTA_DADOS / "pessoas.bin"
 MAX_ALERTAS_PESSOA = 10
 PREFIXOS_MODELO = {"rtx", "gtx", "rx", "ryzen", "i3", "i5", "i7", "i9", "ultra", "core", "galaxy", "iphone", "redmi", "moto",
@@ -1520,13 +1545,7 @@ def postar_no_canal(indice, cupons, estado, token, agora, site):
                    "", "<i>Preço do momento do post: pode mudar ou acabar a qualquer hora.</i>"]
         texto = "\n".join(linhas)
         try:
-            if p.get("foto"):
-                try:
-                    telegram(token, "sendPhoto", chat_id=canal, photo=p["foto"], caption=texto, parse_mode="HTML")
-                except requests.RequestException:
-                    telegram(token, "sendMessage", chat_id=canal, text=texto, parse_mode="HTML", disable_web_page_preview=True)
-            else:
-                telegram(token, "sendMessage", chat_id=canal, text=texto, parse_mode="HTML", disable_web_page_preview=True)
+            enviar_com_foto(token, canal, p.get("foto", ""), texto, parse_mode="HTML")
             ofertas[p["id"]] = {"preco": preco, "quando": agora.isoformat()}
             print(f"canal: oferta postada ({p['nome'][:50]})")
         except requests.RequestException as erro:
@@ -1597,7 +1616,7 @@ def avisar(a, prod, base, agora, site, avisos, token, chat):
     if a["busca"]:
         partes.append(f"(alerta: \"{a['busca']}\")")
     try:
-        telegram(token, "sendMessage", chat_id=chat, text="\n".join(partes))
+        enviar_com_foto(token, chat, prod.get("foto", ""), "\n".join(partes))
         avisos[chave] = {"quando": prod["ult"][0], "preco": preco, "enviado": agora.isoformat()}
         print(f"alertas: aviso enviado para {prod['nome']} ({reais_txt(preco)})")
     except Exception as erro:
