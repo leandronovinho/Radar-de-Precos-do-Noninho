@@ -1477,8 +1477,10 @@ def verificar_alertas(indice, estado, cupons=None):
 
 # ---------------------------------------------------------------- canal público no Telegram
 ARQ_CANAL = RAIZ / "canal-telegram.txt"   # uma linha com o @ do canal, por exemplo @radardonovinho
-POSTS_CANAL_POR_RODADA = 4
-CUPONS_CANAL_POR_RODADA = 4
+POSTS_CANAL_POR_RODADA = 12   # a coleta roda a cada 5 min: o que passar disso vai na próxima
+CUPONS_CANAL_POR_RODADA = 10
+JANELA_CANAL = timedelta(minutes=45)   # só repassa oferta fresca, postada nos canais há pouco tempo
+CABECALHO_CANAL = {"top": "🔥 <b>PROMOÇÃO TOP</b>", "compensa": "✅ <b>VALE A PENA</b>", "razoavel": "🛒 <b>OFERTA</b>", "sem": "🛒 <b>OFERTA</b>"}
 
 
 def eh_meu_link(link):
@@ -1491,7 +1493,8 @@ def eh_meu_link(link):
 
 
 def postar_no_canal(indice, cupons, estado, token, agora, site):
-    """Posta no canal as Promoções top novas (com o seu link) e os cupons novos das lojas."""
+    """Repassa no canal, no mesmo ritmo dos outros canais, as ofertas novas que saem com o seu link de afiliado
+    (menos as que estão acima do preço normal) e os cupons novos das lojas."""
     if not ARQ_CANAL.exists():
         return
     canal = next((l.strip() for l in ARQ_CANAL.read_text(encoding="utf-8").splitlines()
@@ -1506,16 +1509,16 @@ def postar_no_canal(indice, cupons, estado, token, agora, site):
     novas = []
     for p in indice["produtos"]:
         quando = datetime.fromisoformat(p["ult"][0])
-        if agora - quando > timedelta(hours=3) or not eh_meu_link(p["ult"][5]):
+        if agora - quando > JANELA_CANAL or not eh_meu_link(p["ult"][5]):
             continue
         v, queda = veredito(p, agora)
-        if v != "top":
-            continue
+        if v == "caro":
+            continue  # preço acima do normal: não queima o canal com oferta ruim
         ant = ofertas.get(p["id"])
         if ant and (p["ult"][1] >= ant["preco"] * 0.97 and agora - datetime.fromisoformat(ant["quando"]) < timedelta(days=3)):
             continue
         novas.append((queda, p))
-    novas.sort(key=lambda x: -x[0])
+    novas.sort(key=lambda x: x[1]["ult"][0])  # na ordem em que apareceram nos canais
 
     cupons_novos = []
     for c in (cupons or {}).get("cupons", []):
@@ -1534,7 +1537,8 @@ def postar_no_canal(indice, cupons, estado, token, agora, site):
 
     for queda, p in novas[:POSTS_CANAL_POR_RODADA]:
         preco, loja, cupom = p["ult"][1], p["ult"][2], p["ult"][3]
-        linhas = [f"🔥 <b>{h(p['nome'])}</b>", "",
+        v, _ = veredito(p, agora)
+        linhas = [CABECALHO_CANAL.get(v, "🛒 <b>OFERTA</b>"), f"<b>{h(p['nome'])}</b>", "",
                   f"💰 <b>{reais_txt(preco)}</b>" + (f"  ({queda:.0%} abaixo do normal)".replace(".", ",") if queda > 0.03 else "")]
         if cupom:
             linhas.append(f"🎟 Cupom: <code>{h(cupom)}</code>")
@@ -1551,7 +1555,7 @@ def postar_no_canal(indice, cupons, estado, token, agora, site):
         except requests.RequestException as erro:
             print(f"canal: falha ao postar no {canal} ({erro}). O robô é administrador do canal?", file=sys.stderr)
             return
-        time.sleep(1)
+        time.sleep(3)  # o Telegram aceita uns 20 posts por minuto no mesmo canal
 
     for c in cupons_novos[:CUPONS_CANAL_POR_RODADA]:
         texto = (f"🎟 <b>Cupom {h(c['loja'])}</b>" + (f" · {h(c['desc'])}" if c.get("desc") else "")
@@ -1563,7 +1567,7 @@ def postar_no_canal(indice, cupons, estado, token, agora, site):
         except requests.RequestException as erro:
             print(f"canal: falha ao postar cupom ({erro})", file=sys.stderr)
             return
-        time.sleep(1)
+        time.sleep(3)
 
     limite = (agora - timedelta(days=10)).isoformat()
     reg["cupons"] = {k: v for k, v in vistos.items() if v >= limite}
