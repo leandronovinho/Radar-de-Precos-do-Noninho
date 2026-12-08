@@ -20,6 +20,8 @@ jobs:
       - run: python coletor.py
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          SHOPEE_APP_ID: ${{ secrets.SHOPEE_APP_ID }}
+          SHOPEE_SECRET: ${{ secrets.SHOPEE_SECRET }}
       - name: Salvar ofertas novas
         run: |
           git config user.name "github-actions[bot]"
