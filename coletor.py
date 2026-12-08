@@ -508,6 +508,9 @@ def link_afiliado(url, original=""):
     if dominio.endswith("magazineluiza.com.br") or dominio.endswith("magazinevoce.com.br"):
         if dominio.endswith("magazinevoce.com.br"):
             caminho = caminho.split("/", 1)[1] if "/" in caminho else ""   # tira a loja de outro afiliado
+        m = re.search(r"/(?:p|oferta)/(\d{6,})((?:/[a-z0-9]{2,8}){0,2})", "/" + caminho)
+        if m and "divulgador" in caminho:  # link de outro divulgador: vai direto para a página do produto
+            caminho = f"p/{m.group(1)}{m.group(2)}"
         return f"https://www.magazineluiza.com.br/{caminho.strip('/')}/?{AFILIADO_MAGALU}"
     if "aliexpress." in dominio:
         return LINKS_ALI.get(produto_ali(url)) or original
@@ -1434,8 +1437,113 @@ def verificar_alertas(indice, estado, cupons=None):
                 avisar(a, prod, base, agora, site, pessoa["avisos"], token, int(cid))
     if cupons is not None:
         avisar_cupons(cupons, estado, pessoas, token, tg.get("chat"), agora)
+    try:
+        postar_no_canal(indice, cupons, estado, token, agora, site)
+    except Exception as erro:  # problema no canal não atrapalha o resto
+        print(f"canal: erro inesperado ({type(erro).__name__}: {erro})", file=sys.stderr)
     guardar_pessoas(pessoas, token)
     print(f"alertas: {len(pessoas)} pessoas, {sum(len(p['alertas']) for p in pessoas.values())} alertas pelo Telegram, {len(alertas)} pelo GitHub")
+
+
+# ---------------------------------------------------------------- canal público no Telegram
+ARQ_CANAL = RAIZ / "canal-telegram.txt"   # uma linha com o @ do canal, por exemplo @radardononinho
+POSTS_CANAL_POR_RODADA = 4
+CUPONS_CANAL_POR_RODADA = 4
+
+
+def eh_meu_link(link):
+    """True se o link já sai com o seu código de afiliado (só esses vão para o canal)."""
+    if not link:
+        return False
+    if AFILIADO_AMAZON in link or "promoter_id=2983434" in link:
+        return True
+    return link in set(LINKS_SHOPEE.values()) | {v for v in LINKS_ALI.values() if v}
+
+
+def postar_no_canal(indice, cupons, estado, token, agora, site):
+    """Posta no canal as Promoções top novas (com o seu link) e os cupons novos das lojas."""
+    if not ARQ_CANAL.exists():
+        return
+    canal = next((l.strip() for l in ARQ_CANAL.read_text(encoding="utf-8").splitlines()
+                  if l.strip() and not l.strip().startswith("#")), "")
+    if not canal:
+        return
+    reg = estado.setdefault("_canal", {})
+    ofertas, vistos = reg.setdefault("ofertas", {}), reg.setdefault("cupons", {})
+    primeira_vez = reg.get("canal") != canal
+    reg["canal"] = canal
+
+    novas = []
+    for p in indice["produtos"]:
+        quando = datetime.fromisoformat(p["ult"][0])
+        if agora - quando > timedelta(hours=3) or not eh_meu_link(p["ult"][5]):
+            continue
+        v, queda = veredito(p, agora)
+        if v != "top":
+            continue
+        ant = ofertas.get(p["id"])
+        if ant and (p["ult"][1] >= ant["preco"] * 0.97 and agora - datetime.fromisoformat(ant["quando"]) < timedelta(days=3)):
+            continue
+        novas.append((queda, p))
+    novas.sort(key=lambda x: -x[0])
+
+    cupons_novos = []
+    for c in (cupons or {}).get("cupons", []):
+        chave = f"{c['loja']}|{c['codigo']}"
+        if chave in vistos or not c["geral"] or c["esgotado"] or not c["loja"]:
+            continue
+        if agora - datetime.fromisoformat(c["primeiro"]) <= timedelta(hours=2):
+            cupons_novos.append(c)
+        else:
+            vistos[chave] = c["primeiro"]
+
+    if primeira_vez:  # canal novo: começa do zero, sem despejar tudo de uma vez
+        for _, p in novas[POSTS_CANAL_POR_RODADA:]:
+            ofertas[p["id"]] = {"preco": p["ult"][1], "quando": agora.isoformat()}
+        novas = novas[:POSTS_CANAL_POR_RODADA]
+
+    for queda, p in novas[:POSTS_CANAL_POR_RODADA]:
+        preco, loja, cupom = p["ult"][1], p["ult"][2], p["ult"][3]
+        linhas = [f"🔥 <b>{h(p['nome'])}</b>", "",
+                  f"💰 <b>{reais_txt(preco)}</b>" + (f"  ({queda:.0%} abaixo do normal)".replace(".", ",") if queda > 0.03 else "")]
+        if cupom:
+            linhas.append(f"🎟 Cupom: <code>{h(cupom)}</code>")
+        if loja:
+            linhas.append(f"🏬 {h(loja)}")
+        linhas += ["", f'🛒 <a href="{h(p["ult"][5])}">Comprar</a>'
+                   + (f'   📈 <a href="{site}#p-{p["id"]}">Histórico de preço</a>' if site else ""),
+                   "", "<i>Preço do momento do post: pode mudar ou acabar a qualquer hora.</i>"]
+        texto = "\n".join(linhas)
+        try:
+            if p.get("foto"):
+                try:
+                    telegram(token, "sendPhoto", chat_id=canal, photo=p["foto"], caption=texto, parse_mode="HTML")
+                except requests.RequestException:
+                    telegram(token, "sendMessage", chat_id=canal, text=texto, parse_mode="HTML", disable_web_page_preview=True)
+            else:
+                telegram(token, "sendMessage", chat_id=canal, text=texto, parse_mode="HTML", disable_web_page_preview=True)
+            ofertas[p["id"]] = {"preco": preco, "quando": agora.isoformat()}
+            print(f"canal: oferta postada ({p['nome'][:50]})")
+        except requests.RequestException as erro:
+            print(f"canal: falha ao postar no {canal} ({erro}). O robô é administrador do canal?", file=sys.stderr)
+            return
+        time.sleep(1)
+
+    for c in cupons_novos[:CUPONS_CANAL_POR_RODADA]:
+        texto = (f"🎟 <b>Cupom {h(c['loja'])}</b>" + (f" · {h(c['desc'])}" if c.get("desc") else "")
+                 + f"\n\n<code>{h(c['codigo'])}</code>  (toque para copiar)\n\n<i>Cupom costuma acabar rápido.</i>")
+        try:
+            telegram(token, "sendMessage", chat_id=canal, text=texto, parse_mode="HTML", disable_web_page_preview=True)
+            vistos[f"{c['loja']}|{c['codigo']}"] = c["primeiro"]
+            print(f"canal: cupom postado ({c['loja']} {c['codigo']})")
+        except requests.RequestException as erro:
+            print(f"canal: falha ao postar cupom ({erro})", file=sys.stderr)
+            return
+        time.sleep(1)
+
+    limite = (agora - timedelta(days=10)).isoformat()
+    reg["cupons"] = {k: v for k, v in vistos.items() if v >= limite}
+    reg["ofertas"] = {k: v for k, v in ofertas.items() if v["quando"] >= limite}
 
 
 def avisar(a, prod, base, agora, site, avisos, token, chat):

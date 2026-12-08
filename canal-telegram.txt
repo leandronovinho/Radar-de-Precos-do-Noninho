@@ -1,0 +1,2 @@
+# @ do canal publico onde o robo posta as ofertas e cupons (apague a linha para parar de postar)
+@radardononinho
