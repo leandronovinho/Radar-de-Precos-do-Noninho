@@ -3,8 +3,10 @@ dos canais de promoção com os seus links de afiliado.
 
 O GitHub continua cuidando do site, do histórico e do robô Meus Cupons. Este programa só posta no canal.
 Ele lê o histórico de preços que o GitHub monta (dados/indice.json) para dar o veredito de cada oferta."""
+import asyncio
 import importlib
 import json
+import threading
 import os
 import subprocess
 import sys
@@ -23,6 +25,11 @@ SITE = "https://radardonovinho.github.io/"
 INTERVALO = 25                      # segundos entre uma leitura dos canais e a próxima
 ATUALIZAR_A_CADA = 10 * 60          # puxa do GitHub o código, os canais e o histórico
 GUARDAR_POSTS = timedelta(hours=2)  # posts recentes que ficam na memória
+ARQ_TG_ENV = CASA / ".radar" / "telegram.env"      # API_ID e API_HASH (criados pelo login_telegram.py)
+SESSAO_TG = CASA / ".radar" / "telegram"           # sessão da conta do Telegram (login_telegram.py)
+FILA = []                    # posts que o Telegram entregou na hora
+FILA_TRAVA = threading.Lock()
+CHEGOU = threading.Event()
 
 
 def log(msg):
@@ -72,6 +79,52 @@ def ler_historico():
     return {p["id"]: p for p in dados.get("produtos", [])}
 
 
+def ouvir_telegram(canais_lidos):
+    """Com a conta do Telegram logada, recebe os posts dos canais no mesmo segundo (sem esperar a página t.me)."""
+    if not ARQ_TG_ENV.exists() or not SESSAO_TG.with_suffix(".session").exists():
+        log("telegram: sem login (rode servidor/login_telegram.py); seguindo só pela página t.me")
+        return
+    try:
+        from telethon import TelegramClient, events
+    except ImportError:
+        log("telegram: telethon não instalado; seguindo só pela página t.me")
+        return
+    cfg = dict(l.split("=", 1) for l in ARQ_TG_ENV.read_text(encoding="utf-8").splitlines() if "=" in l)
+
+    def rodar():
+        asyncio.set_event_loop(asyncio.new_event_loop())
+        cliente = TelegramClient(str(SESSAO_TG), int(cfg["API_ID"].strip()), cfg["API_HASH"].strip())
+
+        @cliente.on(events.NewMessage())
+        async def ao_receber(evento):
+            chat = await evento.get_chat()
+            nome = getattr(chat, "username", None)
+            if not evento.is_channel or not nome or nome.lower() not in canais_lidos():
+                return
+            post = {"post": f"{nome}/{evento.id}", "data": evento.date.astimezone(timezone.utc).isoformat(),
+                    "texto": evento.raw_text or "", "foto": ""}
+            with FILA_TRAVA:
+                FILA.append(post)
+            CHEGOU.set()
+
+        async def principal():
+            await cliente.connect()
+            if not await cliente.is_user_authorized():
+                log("telegram: a sessão não está logada; rode servidor/login_telegram.py")
+                return
+            log("telegram: ouvindo os canais na hora")
+            await cliente.run_until_disconnected()
+
+        while True:
+            try:
+                asyncio.get_event_loop().run_until_complete(principal())
+            except Exception as erro:
+                log(f"telegram: caiu ({type(erro).__name__}: {erro}); reconectando")
+            time.sleep(10)
+
+    threading.Thread(target=rodar, daemon=True).start()
+
+
 def estado_inicial(c):
     """Na primeira vez, começa de onde o GitHub parou, para não repetir no canal o que ele já postou."""
     if ARQ_ESTADO.exists():
@@ -96,6 +149,9 @@ def main():
     historico = ler_historico()
     todos = {}
     ultima_atualizacao = time.time()
+    lista = {"canais": set()}
+    ouvir_telegram(lambda: lista["canais"])
+    proxima_pagina = 0
     log(f"radar em tempo real ligado, {len(historico)} produtos no histórico")
 
     while True:
@@ -112,12 +168,22 @@ def main():
 
             canais = [l.strip() for l in c.ARQ_CANAIS.read_text(encoding="utf-8").splitlines()
                       if l.strip() and not l.strip().startswith("#")]
-            novos = []
-            for canal in canais:
+            lista["canais"] = {x.lower() for x in canais}
+            with FILA_TRAVA:
+                novos = FILA[:]
+                FILA.clear()
+            for post in novos:  # o que chegou na hora pelo Telegram: a foto vem da página do post
                 try:
-                    novos += c.ler_canal(canal)
-                except Exception as erro:
-                    log(f"{canal}: falhou ({type(erro).__name__})")
+                    post["foto"] = c.foto_do_post(post["post"])
+                except Exception:
+                    pass
+            if time.time() >= proxima_pagina:  # a página t.me continua de reserva, caso o Telegram perca algo
+                proxima_pagina = time.time() + INTERVALO
+                for canal in canais:
+                    try:
+                        novos += c.ler_canal(canal)
+                    except Exception as erro:
+                        log(f"{canal}: falhou ({type(erro).__name__})")
             antes = len(todos)
             c.guardar_novos(todos, novos)
             limite = (datetime.now(timezone.utc) - GUARDAR_POSTS).isoformat()
@@ -144,7 +210,8 @@ def main():
             raise
         except Exception:
             log("erro na rodada:\n" + traceback.format_exc(limit=3))
-        time.sleep(max(3, INTERVALO - (time.time() - inicio)))
+        CHEGOU.wait(timeout=max(1, proxima_pagina - time.time()))
+        CHEGOU.clear()
 
 
 if __name__ == "__main__":
