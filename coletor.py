@@ -1492,6 +1492,25 @@ def eh_meu_link(link):
     return link in set(LINKS_SHOPEE.values()) | {v for v in LINKS_ALI.values() if v}
 
 
+RE_PRODUTO_ML = re.compile(r"(?:/p/MLB\d+|/MLB-?\d+)", re.I)
+
+
+def link_limpo_ml(link):
+    """Oferta do Mercado Livre vai para o canal sem comissão: abre o link do outro canal e, se cair na página
+    do produto, usa o endereço limpo (sem o código de afiliado de ninguém). Se não der, mantém o original."""
+    try:
+        r = requests.get(link, headers=UA, timeout=12, allow_redirects=True, stream=True)
+        final = r.url
+        r.close()
+    except requests.RequestException:
+        return link
+    u = urlparse(final)
+    dominio = u.netloc.lower()
+    if ("mercadolivre.com.br" in dominio or "mercadolibre.com" in dominio) and RE_PRODUTO_ML.search(u.path):
+        return f"https://{u.netloc}{u.path}"
+    return link
+
+
 def postar_no_canal(indice, cupons, estado, token, agora, site):
     """Repassa no canal, no mesmo ritmo dos outros canais, as ofertas novas que saem com o seu link de afiliado
     (menos as que estão acima do preço normal) e os cupons novos das lojas."""
@@ -1509,7 +1528,7 @@ def postar_no_canal(indice, cupons, estado, token, agora, site):
     novas = []
     for p in indice["produtos"]:
         quando = datetime.fromisoformat(p["ult"][0])
-        if agora - quando > JANELA_CANAL or not eh_meu_link(p["ult"][5]):
+        if agora - quando > JANELA_CANAL or not (eh_meu_link(p["ult"][5]) or p["ult"][2] == "Mercado Livre"):
             continue
         v, queda = veredito(p, agora)
         if v == "caro":
@@ -1537,6 +1556,7 @@ def postar_no_canal(indice, cupons, estado, token, agora, site):
 
     for queda, p in novas[:POSTS_CANAL_POR_RODADA]:
         preco, loja, cupom = p["ult"][1], p["ult"][2], p["ult"][3]
+        link = p["ult"][5] if eh_meu_link(p["ult"][5]) else link_limpo_ml(p["ult"][5])
         v, _ = veredito(p, agora)
         linhas = [CABECALHO_CANAL.get(v, "🛒 <b>OFERTA</b>"), f"<b>{h(p['nome'])}</b>", "",
                   f"💰 <b>{reais_txt(preco)}</b>" + (f"  ({queda:.0%} abaixo do normal)".replace(".", ",") if queda > 0.03 else "")]
@@ -1544,7 +1564,7 @@ def postar_no_canal(indice, cupons, estado, token, agora, site):
             linhas.append(f"🎟 Cupom: <code>{h(cupom)}</code>")
         if loja:
             linhas.append(f"🏬 {h(loja)}")
-        linhas += ["", f'🛒 <a href="{h(p["ult"][5])}">Comprar</a>'
+        linhas += ["", f'🛒 <a href="{h(link)}">Comprar</a>'
                    + (f'   📈 <a href="{site}#p-{p["id"]}">Histórico de preço</a>' if site else ""),
                    "", "<i>Preço do momento do post: pode mudar ou acabar a qualquer hora.</i>"]
         texto = "\n".join(linhas)
