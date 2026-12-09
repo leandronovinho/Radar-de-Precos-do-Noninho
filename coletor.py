@@ -1480,6 +1480,7 @@ ARQ_CANAL = RAIZ / "canal-telegram.txt"   # uma linha com o @ do canal, por exem
 POSTS_CANAL_POR_RODADA = 12   # a coleta roda a cada 5 min: o que passar disso vai na próxima
 CUPONS_CANAL_POR_RODADA = 10
 JANELA_CANAL = timedelta(minutes=45)   # só repassa oferta fresca, postada nos canais há pouco tempo
+COR_LOJA = {"Mercado Livre": "🟡", "Shopee": "🟠", "Amazon": "⚫", "AliExpress": "🔴", "Magalu": "🔵", "KaBuM!": "🟦"}
 CABECALHO_CANAL = {"top": "🔥 <b>PROMOÇÃO TOP</b>", "compensa": "✅ <b>VALE A PENA</b>", "razoavel": "🛒 <b>OFERTA</b>", "sem": "🛒 <b>OFERTA</b>"}
 
 
@@ -1558,12 +1559,13 @@ def postar_no_canal(indice, cupons, estado, token, agora, site):
         preco, loja, cupom = p["ult"][1], p["ult"][2], p["ult"][3]
         link = p["ult"][5] if eh_meu_link(p["ult"][5]) else link_limpo_ml(p["ult"][5])
         v, _ = veredito(p, agora)
-        linhas = [CABECALHO_CANAL.get(v, "🛒 <b>OFERTA</b>"), f"<b>{h(p['nome'])}</b>", "",
+        titulo = CABECALHO_CANAL.get(v, "🛒 <b>OFERTA</b>")
+        if loja:
+            titulo += f" — {COR_LOJA.get(loja, '🏬')} <b>{h(loja.upper())}</b>"
+        linhas = [titulo, f"<b>{h(p['nome'])}</b>", "",
                   f"💰 <b>{reais_txt(preco)}</b>" + (f"  ({queda:.0%} abaixo do normal)".replace(".", ",") if queda > 0.03 else "")]
         if cupom:
             linhas.append(f"🎟 Cupom: <code>{h(cupom)}</code>")
-        if loja:
-            linhas.append(f"🏬 {h(loja)}")
         linhas += ["", f'🛒 <a href="{h(link)}">Comprar</a>'
                    + (f'   📈 <a href="{site}#p-{p["id"]}">Histórico de preço</a>' if site else ""),
                    "", "<i>Preço do momento do post: pode mudar ou acabar a qualquer hora.</i>"]
