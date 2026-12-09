@@ -1516,6 +1516,8 @@ def link_limpo_ml(link):
     dominio = u.netloc.lower()
     if ("mercadolivre.com.br" in dominio or "mercadolibre.com" in dominio) and RE_PRODUTO_ML.search(u.path):
         return f"https://{u.netloc}{u.path}"
+    if any(chave in dominio for chave in LOJAS) and len(u.path) > 5 and dominio.split(":")[0] not in ENCURTADORES:
+        return f"https://{u.netloc}{u.path}"   # página do produto, sem o código de afiliado de outro canal
     return link
 
 
@@ -1539,7 +1541,7 @@ def postar_no_canal(indice, cupons, estado, token, agora, site, pular=None, com_
     novas = []
     for p in indice["produtos"]:
         quando = datetime.fromisoformat(p["ult"][0])
-        if agora - quando > JANELA_CANAL or not (eh_meu_link(p["ult"][5]) or p["ult"][2] == "Mercado Livre"):
+        if agora - quando > JANELA_CANAL or not (eh_meu_link(p["ult"][5]) or (p["ult"][2] and p["ult"][5])):
             continue
         if pular and pular(p):
             continue
