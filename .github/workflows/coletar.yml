@@ -25,11 +25,29 @@ jobs:
           ALI_APP_KEY: ${{ secrets.ALI_APP_KEY }}
           ALI_APP_SECRET: ${{ secrets.ALI_APP_SECRET }}
           ALI_TRACKING_ID: ${{ secrets.ALI_TRACKING_ID }}
+      - name: Segredos para o servidor em tempo real
+        if: ${{ hashFiles('servidor/chave.pub.pem') != '' }}
+        env:
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          SHOPEE_APP_ID: ${{ secrets.SHOPEE_APP_ID }}
+          SHOPEE_SECRET: ${{ secrets.SHOPEE_SECRET }}
+          ALI_APP_KEY: ${{ secrets.ALI_APP_KEY }}
+          ALI_APP_SECRET: ${{ secrets.ALI_APP_SECRET }}
+          ALI_TRACKING_ID: ${{ secrets.ALI_TRACKING_ID }}
+        run: |
+          [ -f servidor/segredos.enc ] && exit 0
+          umask 077
+          openssl rand -hex 32 > "$RUNNER_TEMP/k"
+          printf 'TELEGRAM_TOKEN=%s\nSHOPEE_APP_ID=%s\nSHOPEE_SECRET=%s\nALI_APP_KEY=%s\nALI_APP_SECRET=%s\nALI_TRACKING_ID=%s\n' \
+            "$TELEGRAM_TOKEN" "$SHOPEE_APP_ID" "$SHOPEE_SECRET" "$ALI_APP_KEY" "$ALI_APP_SECRET" "$ALI_TRACKING_ID" \
+            | openssl enc -aes-256-cbc -pbkdf2 -salt -pass "file:$RUNNER_TEMP/k" -out servidor/segredos.enc
+          openssl pkeyutl -encrypt -pubin -inkey servidor/chave.pub.pem -in "$RUNNER_TEMP/k" -out servidor/segredos.key.enc
+          rm -f "$RUNNER_TEMP/k"
       - name: Salvar ofertas novas
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A dados
+          git add -A dados servidor
           git diff --cached --quiet && exit 0
           git commit -m "Atualiza ofertas"
           for tentativa in 1 2 3; do
