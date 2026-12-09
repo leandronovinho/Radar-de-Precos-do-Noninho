@@ -557,7 +557,38 @@
    "Mercado Livre|QUANDO": "2026-12-04T22:04:04+00:00",
    "Mercado Livre|ESTIVER": "2026-12-04T22:04:04+00:00",
    "Mercado Livre|ATIVO": "2026-12-04T22:04:04+00:00",
-   "Mercado Livre|MELI81": "2026-12-09T03:00:13+00:00"
+   "Mercado Livre|MELI81": "2026-12-09T03:00:13+00:00",
+   "AliExpress|IFPMTFXS": "2026-12-07T21:16:01+00:00",
+   "AliExpress|IFPLVEH": "2026-12-07T21:16:01+00:00",
+   "AliExpress|IFPVIV37": "2026-12-07T21:16:01+00:00",
+   "AliExpress|IFP98KBF": "2026-12-07T21:16:01+00:00",
+   "AliExpress|IFP3JDSC": "2026-12-07T21:16:01+00:00",
+   "AliExpress|IFPHFL5I": "2026-12-07T21:16:01+00:00",
+   "AliExpress|IFPQLHRC": "2026-12-07T21:16:01+00:00",
+   "Mercado Livre|SUPERMERCADO": "2026-12-07T18:03:54+00:00",
+   "Mercado Livre|CELL": "2026-12-07T18:03:54+00:00",
+   "Mercado Livre|TECH": "2026-12-07T18:03:54+00:00",
+   "Mercado Livre|LEVEAGORA15": "2026-12-05T03:14:21+00:00",
+   "AliExpress|AFFBF01": "2026-12-02T12:56:30+00:00",
+   "AliExpress|AFFBF02": "2026-12-02T12:56:30+00:00",
+   "AliExpress|AFFBF05": "2026-12-02T12:56:30+00:00",
+   "AliExpress|AFFBF06": "2026-12-02T12:56:30+00:00",
+   "AliExpress|BLACK500": "2026-12-02T12:56:30+00:00",
+   "AliExpress|AFFBF07": "2026-12-02T12:56:30+00:00",
+   "AliExpress|BLACKAFF11": "2026-12-02T12:56:30+00:00",
+   "AliExpress|BLACK800": "2026-12-02T12:56:30+00:00",
+   "AliExpress|BLACKAFF22": "2026-12-02T12:56:30+00:00",
+   "AliExpress|BLACKAE5": "2026-12-02T12:56:30+00:00",
+   "AliExpress|BLACKAE6": "2026-12-02T12:56:30+00:00",
+   "AliExpress|BLACKAE7": "2026-12-02T12:56:30+00:00",
+   "AliExpress|BLACKAE8": "2026-12-02T12:56:30+00:00",
+   "AliExpress|BLACKAE9": "2026-12-02T12:56:30+00:00",
+   "AliExpress|AFFBF03": "2026-12-02T12:39:52+00:00",
+   "AliExpress|AFFBF04": "2026-12-02T12:33:04+00:00",
+   "AliExpress|BLACKAE4": "2026-12-02T12:25:37+00:00",
+   "AliExpress|BLACKAE3": "2026-12-02T12:18:06+00:00",
+   "AliExpress|BLACKAE1": "2026-12-02T12:04:34+00:00",
+   "AliExpress|BLACKAE2": "2026-12-02T12:04:21+00:00"
   },
   "ligado": true
  },
@@ -1140,5 +1171,20 @@
    "Mercado Livre|MELI81": "2026-12-09T03:00:13+00:00"
   },
   "canal": "@radardonovinho"
+ },
+ "cuponsdogeek": {
+  "antes": 47512,
+  "completo": false,
+  "buracos_vistos": []
+ },
+ "pcdofafapromo": {
+  "antes": 74230,
+  "completo": false,
+  "buracos_vistos": []
+ },
+ "monitordorocha": {
+  "antes": 8417,
+  "completo": false,
+  "buracos_vistos": []
  }
 }
