@@ -203,6 +203,11 @@
    "quando": "2026-11-27T02:52+00:00",
    "preco": 149.0,
    "enviado": "2026-11-27T03:04:04.864691+00:00"
+  },
+  "busca-ssd-500.txt|silicon-power-500-gb-ud90-nvme-4-0-gen4-pcie-m-2": {
+   "quando": "2026-12-08T21:36+00:00",
+   "preco": 285.0,
+   "enviado": "2026-12-09T00:06:30.246925+00:00"
   }
  },
  "umticopromos": {
@@ -632,6 +637,34 @@
    "mouse-magnetico-aula-kunlun-l5-shape-do-viper": {
     "preco": 526.0,
     "quando": "2026-12-08T14:35:20.850612+00:00"
+   },
+   "impressora-brother-laser-mono-a4-wrl-hl1232w": {
+    "preco": 835.04,
+    "quando": "2026-12-09T00:06:30.246925+00:00"
+   },
+   "mondial-climatizador-flash-air-branco-preto-80w": {
+    "preco": 279.0,
+    "quando": "2026-12-09T00:06:30.246925+00:00"
+   },
+   "braco-suporte-pedestal-de-mesa-articulado-para-m": {
+    "preco": 39.7,
+    "quando": "2026-12-09T00:06:30.246925+00:00"
+   },
+   "mousepad-attack-shark-cm02-large-esport-gaming-m": {
+    "preco": 54.77,
+    "quando": "2026-12-09T00:06:30.246925+00:00"
+   },
+   "attack-shark-cm02-mousepad-para-jogos-esport-gra": {
+    "preco": 54.77,
+    "quando": "2026-12-09T00:06:30.246925+00:00"
+   },
+   "echo-show-5-geracao-mais-recente-smart-display-c": {
+    "preco": 629.0,
+    "quando": "2026-12-09T00:06:30.246925+00:00"
+   },
+   "pickyymay-pk-controle-1-design-profissional-gami": {
+    "preco": 86.59,
+    "quando": "2026-12-09T00:06:30.246925+00:00"
    }
   },
   "cupons": {
@@ -877,7 +910,8 @@
    "Shopee|DEZESPORTE15OFF": "2026-12-08T16:45:12+00:00",
    "Mercado Livre|BUMELI": "2026-12-08T16:00:06+00:00",
    "Shopee|3U4M0MU1T0": "2026-12-08T15:00:24+00:00",
-   "Mercado Livre|5YMELI": "2026-12-08T15:00:08+00:00"
+   "Mercado Livre|5YMELI": "2026-12-08T15:00:08+00:00",
+   "Amazon|APROVEITA50": "2026-12-08T22:18:57+00:00"
   },
   "canal": "@radardonovinho"
  }
