@@ -551,7 +551,14 @@
    "Mercado Livre|5YMELI": "2026-12-08T15:00:08+00:00",
    "Mercado Livre|OFERTAS35": "2026-12-04T12:00:53+00:00",
    "|RODRIGOMOREIRA": "2026-12-03T23:42:52+00:00",
-   "Amazon|TORCIDA50": "2026-12-03T01:16:08+00:00"
+   "Amazon|TORCIDA50": "2026-12-03T01:16:08+00:00",
+   "Mercado Livre|MEIA": "2026-12-04T22:04:04+00:00",
+   "Mercado Livre|NOITE": "2026-12-04T22:04:04+00:00",
+   "Mercado Livre|IMPORTANTE": "2026-12-04T22:04:04+00:00",
+   "Mercado Livre|AVISAREMOS": "2026-12-04T22:04:04+00:00",
+   "Mercado Livre|QUANDO": "2026-12-04T22:04:04+00:00",
+   "Mercado Livre|ESTIVER": "2026-12-04T22:04:04+00:00",
+   "Mercado Livre|ATIVO": "2026-12-04T22:04:04+00:00"
   },
   "ligado": true
  },
@@ -848,6 +855,10 @@
    "wd-black-ssd-sn850x-2tb-nvme-m-2-2280-leitura-at": {
     "preco": 2623.0,
     "quando": "2026-12-09T02:42:12.085501+00:00"
+   },
+   "carregador-do-tipo-acendedor-de-cigarro-toocki-3": {
+    "preco": 63.15,
+    "quando": "2026-12-09T02:47:17.078840+00:00"
    }
   },
   "cupons": {
