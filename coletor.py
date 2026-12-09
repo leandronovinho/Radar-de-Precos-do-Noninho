@@ -366,7 +366,7 @@ def resolver_link(link):
 
 
 # Seus códigos de afiliado: o link de compra do radar sai com eles quando a loja aceita código no endereço.
-AFILIADO_AMAZON = "radarleandro-20"
+AFILIADO_AMAZON = "radarnovinho-20"
 AFILIADO_MAGALU = "partner_id=3440&promoter_id=2983434"
 
 
@@ -1487,7 +1487,7 @@ def eh_meu_link(link):
     """True se o link já sai com o seu código de afiliado (só esses vão para o canal)."""
     if not link:
         return False
-    if AFILIADO_AMAZON in link or "promoter_id=2983434" in link:
+    if AFILIADO_AMAZON in link or "radarleandro-20" in link or "promoter_id=2983434" in link:
         return True
     return link in set(LINKS_SHOPEE.values()) | {v for v in LINKS_ALI.values() if v}
 
