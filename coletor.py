@@ -1468,7 +1468,10 @@ def verificar_alertas(indice, estado, cupons=None):
     if cupons is not None:
         avisar_cupons(cupons, estado, pessoas, token, tg.get("chat"), agora)
     try:
-        postar_no_canal(indice, cupons, estado, token, agora, site)
+        if (RAIZ / "servidor" / "ativo.txt").exists():
+            print("canal: quem posta é o servidor em tempo real (servidor/ativo.txt)")
+        else:
+            postar_no_canal(indice, cupons, estado, token, agora, site)
     except Exception as erro:  # problema no canal não atrapalha o resto
         print(f"canal: erro inesperado ({type(erro).__name__}: {erro})", file=sys.stderr)
     guardar_pessoas(pessoas, token)
