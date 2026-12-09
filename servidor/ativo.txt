@@ -1,0 +1,2 @@
+Servidor da Oracle ligado: ele posta as ofertas no canal em tempo real.
+Apague este arquivo para o GitHub e o PC voltarem a postar.
