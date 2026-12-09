@@ -1471,7 +1471,11 @@ def verificar_alertas(indice, estado, cupons=None):
         if (RAIZ / "servidor" / "ativo.txt").exists():
             print("canal: quem posta é o servidor em tempo real (servidor/ativo.txt)")
         else:
-            postar_no_canal(indice, cupons, estado, token, agora, site)
+            pc_ligado = time.time() - ultimo_sinal_do_pc(token) < 180
+            if pc_ligado:
+                print("canal: o PC está ligado e posta na hora Amazon, Magalu e Mercado Livre")
+            postar_no_canal(indice, cupons, estado, token, agora, site,
+                            pular=(lambda p: p["ult"][2] in LOJAS_DO_PC) if pc_ligado else None)
     except Exception as erro:  # problema no canal não atrapalha o resto
         print(f"canal: erro inesperado ({type(erro).__name__}: {erro})", file=sys.stderr)
     guardar_pessoas(pessoas, token)
@@ -1515,7 +1519,10 @@ def link_limpo_ml(link):
     return link
 
 
-def postar_no_canal(indice, cupons, estado, token, agora, site):
+LOJAS_DO_PC = {"Amazon", "Magalu", "Mercado Livre"}   # o leitor do PC posta essas na hora (não precisam de API)
+
+
+def postar_no_canal(indice, cupons, estado, token, agora, site, pular=None, com_cupons=True):
     """Repassa no canal, no mesmo ritmo dos outros canais, as ofertas novas que saem com o seu link de afiliado
     (menos as que estão acima do preço normal) e os cupons novos das lojas."""
     if not ARQ_CANAL.exists():
@@ -1534,6 +1541,8 @@ def postar_no_canal(indice, cupons, estado, token, agora, site):
         quando = datetime.fromisoformat(p["ult"][0])
         if agora - quando > JANELA_CANAL or not (eh_meu_link(p["ult"][5]) or p["ult"][2] == "Mercado Livre"):
             continue
+        if pular and pular(p):
+            continue
         v, queda = veredito(p, agora)
         if v == "caro":
             continue  # preço acima do normal: não queima o canal com oferta ruim
@@ -1544,7 +1553,7 @@ def postar_no_canal(indice, cupons, estado, token, agora, site):
     novas.sort(key=lambda x: x[1]["ult"][0])  # na ordem em que apareceram nos canais
 
     cupons_novos = []
-    for c in (cupons or {}).get("cupons", []):
+    for c in ((cupons or {}).get("cupons", []) if com_cupons else []):
         chave = f"{c['loja']}|{c['codigo']}"
         if chave in vistos or not c["geral"] or c["esgotado"] or not c["loja"]:
             continue
