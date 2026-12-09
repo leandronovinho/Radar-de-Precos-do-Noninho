@@ -588,7 +588,8 @@
    "AliExpress|BLACKAE4": "2026-12-02T12:25:37+00:00",
    "AliExpress|BLACKAE3": "2026-12-02T12:18:06+00:00",
    "AliExpress|BLACKAE1": "2026-12-02T12:04:34+00:00",
-   "AliExpress|BLACKAE2": "2026-12-02T12:04:21+00:00"
+   "AliExpress|BLACKAE2": "2026-12-02T12:04:21+00:00",
+   "AliExpress|BLACK155": "2026-12-02T12:38:16+00:00"
   },
   "ligado": true
  },
@@ -1173,18 +1174,18 @@
   "canal": "@radardonovinho"
  },
  "cuponsdogeek": {
-  "antes": 47011,
+  "antes": 46507,
   "completo": false,
   "buracos_vistos": []
  },
  "pcdofafapromo": {
-  "antes": 73721,
+  "antes": 73198,
   "completo": false,
   "buracos_vistos": []
  },
  "monitordorocha": {
-  "antes": 7895,
-  "completo": false,
+  "antes": 7832,
+  "completo": true,
   "buracos_vistos": []
  }
 }
