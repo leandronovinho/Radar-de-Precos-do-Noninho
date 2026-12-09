@@ -401,13 +401,6 @@
    "Shopee|ESGOTANDO": "2026-11-30T04:04:17+00:00",
    "Mercado Livre|MELICOMPRAS": "2026-11-30T03:40:47+00:00",
    "Mercado Livre|MELIG11": "2026-11-30T03:00:15+00:00",
-   "Mercado Livre|MEIA": "2026-11-30T02:38:48+00:00",
-   "Mercado Livre|NOITE": "2026-11-30T02:38:48+00:00",
-   "Mercado Livre|IMPORTANTE": "2026-11-30T02:38:48+00:00",
-   "Mercado Livre|AVISAREMOS": "2026-11-30T02:38:48+00:00",
-   "Mercado Livre|QUANDO": "2026-11-30T02:38:48+00:00",
-   "Mercado Livre|ESTIVER": "2026-11-30T02:38:48+00:00",
-   "Mercado Livre|ATIVO": "2026-11-30T02:38:48+00:00",
    "Mercado Livre|MELILX": "2026-12-05T03:00:13+00:00",
    "Shopee|RENOVADOS": "2026-11-30T12:01:22+00:00",
    "Amazon|SAIU": "2026-12-05T11:20:17+00:00",
@@ -839,6 +832,22 @@
    "lightbar-para-monitor-pc-light-bar-6v": {
     "preco": 16.76,
     "quando": "2026-12-09T02:36:56.990183+00:00"
+   },
+   "controle-gamer-iine-meow-cat-com-doca-de-carrega": {
+    "preco": 268.0,
+    "quando": "2026-12-09T02:42:12.085501+00:00"
+   },
+   "monitor-aoc-27-4k-ips-106-ntsc-97-dci-p3-speaker": {
+    "preco": 920.0,
+    "quando": "2026-12-09T02:42:12.085501+00:00"
+   },
+   "kit-fan-magnetica-360mm-com-3-ventoinhas-gamer-m": {
+    "preco": 185.0,
+    "quando": "2026-12-09T02:42:12.085501+00:00"
+   },
+   "wd-black-ssd-sn850x-2tb-nvme-m-2-2280-leitura-at": {
+    "preco": 2623.0,
+    "quando": "2026-12-09T02:42:12.085501+00:00"
    }
   },
   "cupons": {
