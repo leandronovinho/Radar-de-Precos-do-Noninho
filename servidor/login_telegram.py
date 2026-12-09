@@ -22,7 +22,11 @@ async def principal():
     else:
         print("\nPegue em https://my.telegram.org (API development tools) ou no arquivo .env do leitor do PC.")
         api_id = input("api_id (só números): ").strip()
-        api_hash = getpass.getpass("api_hash (não aparece enquanto digita, cole e aperte Enter): ").strip()
+        api_hash = ""
+        while len(api_hash) != 32:
+            api_hash = input("api_hash (cole e aperte Enter): ").strip()
+            if len(api_hash) != 32:
+                print(f"O api_hash tem 32 letras e números; entrou {len(api_hash)}. Cole de novo.")
         ARQ_ENV.write_text(f"API_ID={api_id}\nAPI_HASH={api_hash}\n", encoding="utf-8")
         ARQ_ENV.chmod(0o600)
     cliente = TelegramClient(str(PASTA / "telegram"), int(api_id), api_hash,
