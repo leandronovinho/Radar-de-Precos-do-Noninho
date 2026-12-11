@@ -495,8 +495,6 @@
    "AliExpress|AFFBF04": "2026-12-02T12:33:04+00:00",
    "AliExpress|BLACKAE4": "2026-12-02T12:25:37+00:00",
    "AliExpress|BLACKAE3": "2026-12-02T12:18:06+00:00",
-   "AliExpress|BLACKAE1": "2026-12-02T12:04:34+00:00",
-   "AliExpress|BLACKAE2": "2026-12-02T12:04:21+00:00",
    "AliExpress|BLACK155": "2026-12-02T12:38:16+00:00",
    "Mercado Livre|POUPAMAIS": "2026-12-08T21:22:04+00:00",
    "Mercado Livre|ECONOMIANOML": "2026-12-09T11:53:24+00:00",
@@ -589,7 +587,8 @@
    "KaBuM!|ESQUENTA": "2026-12-04T18:43:11+00:00",
    "Mercado Livre|X0MELI": "2026-12-11T12:00:11+00:00",
    "Mercado Livre|FRMELI": "2026-12-11T12:00:11+00:00",
-   "Mercado Livre|F8MELI": "2026-12-11T12:00:11+00:00"
+   "Mercado Livre|F8MELI": "2026-12-11T12:00:11+00:00",
+   "Mercado Livre|CASAELUZ": "2026-12-06T16:13:55+00:00"
   },
   "ligado": true
  },
