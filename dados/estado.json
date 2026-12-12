@@ -283,8 +283,6 @@
    "Mercado Livre|CONECTAMELI": "2026-12-03T12:00:23+00:00",
    "Mercado Livre|IKMELI": "2026-12-03T12:00:18+00:00",
    "Mercado Livre|MELIMX": "2026-12-03T12:00:18+00:00",
-   "Amazon|PRIMEIRA": "2026-12-03T01:18:32+00:00",
-   "Amazon|COMPRA": "2026-12-03T01:18:32+00:00",
    "Mercado Livre|MELILX": "2026-12-05T03:00:13+00:00",
    "Amazon|SAIU": "2026-12-05T11:20:17+00:00",
    "Mercado Livre|MELI2E": "2026-12-05T12:00:07+00:00",
@@ -584,7 +582,8 @@
    "Magalu|PELANDO100": "2026-12-11T22:43:55+00:00",
    "Amazon|IMPERDIVEL30": "2026-12-05T11:25:42+00:00",
    "Shopee|RESGATEM": "2026-12-12T00:07:49+00:00",
-   "Shopee|SEUS": "2026-12-12T00:07:49+00:00"
+   "Shopee|SEUS": "2026-12-12T00:07:49+00:00",
+   "Amazon|TORCIDA50": "2026-12-06T20:03:16+00:00"
   },
   "ligado": true
  },
